@@ -78,6 +78,32 @@ Real checkout, both gateways wired end-to-end (`app/Http/Controllers/CheckoutCon
   from the displayed dollar amount; do not enable NGN until separate prices and
   a displayed conversion are implemented.
 
+## Licence server
+
+Forge Studio issues and enforces commercial licences for the scripts it sells.
+
+- **Admin > Licenses & support** — issue keys manually (buyer email/name, purchase
+  reference, lifetime/annual/monthly/custom expiry, 1/3/5/custom/unlimited
+  activations, offline grace days, update access), then suspend, revoke, restore,
+  renew, reset activations, deactivate a single domain, transfer to a new owner or
+  regenerate a leaked key. Every action and installation call is logged on the
+  licence's activity log and in the global audit log. Checkout purchases get a key
+  automatically (regular = 1 activation, extended = 5).
+- **Customer > Licenses** — buyers see their key, activated domains and expiry, and
+  can deactivate an old domain to move to a new one when the licence allows it.
+- **API** (`/api/v1`, rate-limited per IP and per key):
+  `POST licenses/activate` (`license_key`, `product` slug, `domain`, optional
+  `instance_id`, `version`), `POST licenses/verify` (`license_key`,
+  `activation_token`, `domain`), `POST licenses/deactivate`, `POST updates/check`,
+  `GET licenses/public-key`. Domains are normalised (scheme, `www.`, port and path
+  stripped); `localhost`, `*.test` and `*.local` installs never use a slot.
+- **Signing** — run `php artisan license:keygen` once and put both values in `.env`.
+  Responses are Ed25519-signed so installed scripts can trust a cached "valid"
+  answer during an outage (the offline grace period, capped at the expiry date).
+- **Client** — `resources/license-client/ForgeLicenseClient.php` (also downloadable
+  from the admin licences page) is a dependency-free PHP file to drop into each
+  script you sell; set your server URL, product slug and the public key.
+
 ## Notifications
 
 Order confirmations, ticket replies, and review replies are real Laravel notifications

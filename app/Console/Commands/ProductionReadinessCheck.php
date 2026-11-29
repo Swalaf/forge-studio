@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Licensing\LicenseSigner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 #[Signature('app:production-readiness-check')]
 #[Description('Validate critical production configuration before launch')]
@@ -27,6 +29,7 @@ class ProductionReadinessCheck extends Command
             $this->checkQueues(),
             $this->checkCache(),
             $this->checkPublicStorage(),
+            $this->checkLicenseSigning(),
         ])->flatten()->filter()->values();
 
         if ($failures->isEmpty()) {
@@ -247,5 +250,23 @@ class ProductionReadinessCheck extends Command
         }
 
         return ['Public storefront images require a storage link; run php artisan storage:link.'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function checkLicenseSigning(): array
+    {
+        try {
+            $signer = app(LicenseSigner::class);
+
+            if ($signer->isConfigured()) {
+                return $signer->keysMatch() ? [] : ['LICENSE_SIGNING_PUBLIC_KEY does not belong to LICENSE_SIGNING_SECRET_KEY.'];
+            }
+        } catch (RuntimeException $e) {
+            return [$e->getMessage()];
+        }
+
+        return ['LICENSE_SIGNING_SECRET_KEY must be set so installed scripts can trust licence responses; run php artisan license:keygen.'];
     }
 }

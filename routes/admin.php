@@ -55,8 +55,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->name('orders.refund');
 
     Route::get('/licenses', [LicenseController::class, 'index'])->name('licenses.index');
+    Route::get('/licenses/create', [LicenseController::class, 'create'])->name('licenses.create');
+    Route::get('/licenses/client', [LicenseController::class, 'client'])->name('licenses.client');
+    Route::post('/licenses', [LicenseController::class, 'store'])->name('licenses.store');
+    Route::get('/licenses/{license}', [LicenseController::class, 'show'])->name('licenses.show');
+    Route::put('/licenses/{license}', [LicenseController::class, 'update'])->name('licenses.update');
+    Route::post('/licenses/{license}/suspend', [LicenseController::class, 'suspend'])->name('licenses.suspend');
+    Route::post('/licenses/{license}/unsuspend', [LicenseController::class, 'unsuspend'])->name('licenses.unsuspend');
     Route::post('/licenses/{license}/revoke', [LicenseController::class, 'revoke'])->name('licenses.revoke');
+    Route::post('/licenses/{license}/restore', [LicenseController::class, 'restore'])->name('licenses.restore');
     Route::post('/licenses/{license}/renew', [LicenseController::class, 'renew'])->name('licenses.renew');
+    Route::post('/licenses/{license}/reset-activations', [LicenseController::class, 'resetActivations'])->name('licenses.reset-activations');
+    Route::post('/licenses/{license}/transfer', [LicenseController::class, 'transfer'])->name('licenses.transfer');
+    Route::post('/licenses/{license}/regenerate-key', [LicenseController::class, 'regenerateKey'])->name('licenses.regenerate-key');
+    Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivateActivation'])->name('licenses.activations.deactivate');
 
     Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
     Route::post('/payouts/run-batch', [PayoutController::class, 'runBatch'])->name('payouts.run-batch');

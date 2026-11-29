@@ -14,6 +14,7 @@ use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Licensing\LicenseKeyGenerator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -302,7 +303,9 @@ class DatabaseSeeder extends Seeder
             ]);
             License::create([
                 'order_item_id' => $item->id, 'product_id' => $product->id, 'customer_id' => $customer->id,
-                'license_key' => 'LIC-'.strtoupper(Str::random(4)).'-'.strtoupper(Str::random(4)),
+                'license_key' => app(LicenseKeyGenerator::class)->generate(),
+                'licensee_name' => $customer->name, 'licensee_email' => $customer->email, 'purchase_reference' => $order->order_number,
+                'max_activations' => $licenseType === 'extended' ? 5 : 1,
                 'license_type' => $licenseType, 'domain' => Str::slug($product->title).'.stacklane.io',
                 'support_until' => now()->addMonths(random_int(-1, 12)),
                 'status' => random_int(0, 4) === 0 ? 'expiring' : 'active',

@@ -19,7 +19,7 @@ class DownloadController extends Controller
         $licenses = Auth::user()->licenses()->where('status', '!=', 'revoked')->with('product')->paginate(10);
 
         $rows = $licenses->getCollection()->map(function (License $license): array {
-            $available = Storage::disk('local')->exists($license->product->downloadPath());
+            $available = $license->isUsable() && Storage::disk('local')->exists($license->product->downloadPath());
 
             return [
                 'title' => $license->product->title, 'meta' => 'Licensed '.$license->created_at->format('d M Y'),
@@ -42,7 +42,7 @@ class DownloadController extends Controller
     {
         $this->authorize('view', $license);
 
-        abort_if($license->status === 'revoked', 403);
+        abort_unless($license->isUsable(), 403);
 
         $product = $license->product;
         $path = $product->downloadPath();

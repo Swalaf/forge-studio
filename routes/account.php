@@ -23,7 +23,9 @@ Route::prefix('account')->name('account.')->middleware(['auth', 'role:customer']
     Route::get('/downloads/{license}', [DownloadController::class, 'download'])->name('downloads.download');
 
     Route::get('/licenses', [LicenseController::class, 'index'])->name('licenses.index');
+    Route::get('/licenses/{license}', [LicenseController::class, 'show'])->name('licenses.show');
     Route::post('/licenses/{license}/renew', [LicenseController::class, 'renew'])->name('licenses.renew');
+    Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivateActivation'])->name('licenses.activations.deactivate');
 
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('/services/{project}', [ServiceController::class, 'show'])->name('services.show');
