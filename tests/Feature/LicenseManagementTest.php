@@ -57,6 +57,22 @@ class LicenseManagementTest extends TestCase
         $this->assertSame(0, License::count());
     }
 
+    public function test_admin_licence_pages_render_and_search_by_domain(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $license = $this->license();
+        $this->activation($license, 'findme.com');
+        $this->actingAs($admin)->post(route('admin.licenses.suspend', $license), ['reason' => 'Chargeback']);
+        $other = $this->license();
+
+        $this->actingAs($admin)->get(route('admin.licenses.index', ['tab' => 'all', 'q' => 'findme']))
+            ->assertOk()->assertSee($license->license_key)->assertDontSee($other->license_key);
+        $this->actingAs($admin)->get(route('admin.licenses.create'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.licenses.show', $license))
+            ->assertOk()->assertSee('findme.com')->assertSee('Chargeback');
+        $this->actingAs($admin)->get(route('admin.licenses.client'))->assertDownload('ForgeLicenseClient.php');
+    }
+
     public function test_only_admins_can_manage_licences(): void
     {
         $license = $this->license();
