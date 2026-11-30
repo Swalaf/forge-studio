@@ -4,6 +4,7 @@
 <x-page-head eyebrow="Author workspace" :title="$product->exists ? $product->title : 'New listing'" subtitle="Build your listing, add a private release, then send it to the studio for review." />
 
 <div class="listing-workspace">
+<x-licensing-details :product="$product" />
 <form method="POST" action="{{ $product->exists ? route('author.products.update', $product) : route('author.products.store') }}" enctype="multipart/form-data" class="card listing-form">
     @csrf
     @if ($product->exists) @method('PUT') @endif

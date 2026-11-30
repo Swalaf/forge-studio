@@ -4,6 +4,7 @@
 <x-page-head eyebrow="Marketplace" :title="$product->exists ? $product->title : 'New studio product'" :subtitle="$product->exists ? 'Shape your listing, manage its storefront and control visibility.' : 'Build a Studio original with a clear preview, pricing and a private release.'" />
 
 <div class="listing-workspace">
+<x-licensing-details :product="$product" />
 <form method="POST" action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}" enctype="multipart/form-data" class="card listing-form">
     @csrf
     @if ($product->exists) @method('PUT') @endif
