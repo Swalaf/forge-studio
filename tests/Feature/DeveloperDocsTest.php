@@ -31,6 +31,15 @@ class DeveloperDocsTest extends TestCase
         $this->get(route('developers.licensing'))->assertOk()->assertSee('Not published yet');
     }
 
+    public function test_the_guide_is_linked_from_the_site_menu_and_the_author_dashboard(): void
+    {
+        $this->get(route('developers.licensing'))->assertOk()->assertSee('Licensing guide');
+
+        $author = \App\Models\User::factory()->create(['role' => 'author']);
+        $this->actingAs($author)->get(route('author.overview'))
+            ->assertOk()->assertSee(route('developers.licensing'), false);
+    }
+
     public function test_anyone_can_download_the_licence_client(): void
     {
         $this->get(route('developers.licensing.client'))->assertOk()->assertDownload('ForgeLicenseClient.php');
