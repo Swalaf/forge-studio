@@ -41,7 +41,14 @@
             </details>
             <a href="{{ route('hire-us') }}" class="{{ request()->routeIs('hire-us*') ? 'is-active' : '' }}">Custom development</a>
             <a href="{{ auth()->check() && auth()->user()->role === 'author' ? route('author.products.create') : route('register', ['role' => 'author']) }}" class="{{ request()->routeIs('author.products.create') ? 'is-active' : '' }}">Submit</a>
-            <a href="{{ auth()->check() && auth()->user()->role === 'author' ? route('author.overview') : route('login', ['role' => 'author']) }}" class="{{ request()->routeIs('author.*') ? 'is-active' : '' }}">Developer</a>
+            <details class="nav-dropdown">
+                <summary class="{{ request()->routeIs('author.*', 'developers.*') ? 'is-active' : '' }}">Developer</summary>
+                <div class="nav-dropdown-menu">
+                    <a href="{{ auth()->check() && auth()->user()->role === 'author' ? route('author.overview') : route('login', ['role' => 'author']) }}">{{ auth()->check() && auth()->user()->role === 'author' ? 'Developer dashboard' : 'Developer sign in' }}</a>
+                    <a href="{{ route('developers.licensing') }}">Licensing guide</a>
+                    <a href="{{ route('developers.licensing.client') }}">Download licence client <span>PHP</span></a>
+                </div>
+            </details>
             <div class="site-nav-auth">
                 @auth
                     <a href="{{ match(auth()->user()->role) { 'admin' => route('admin.overview'), 'author' => route('author.overview'), default => route('account.overview') } }}" class="btn btn-outline btn-sm">My account</a>
@@ -96,6 +103,12 @@
                 <a href="{{ route('acquisitions.index') }}">Buy one-time projects</a>
                 <a href="{{ route('market.browse') }}">Studio originals</a>
                 <a href="{{ route('hire-us') }}">Hire the studio</a>
+            </div>
+            <div class="footer-col">
+                <div class="footer-col-title">Developers</div>
+                <a href="{{ route('register', ['role' => 'author']) }}">Sell on Forge Market</a>
+                <a href="{{ route('developers.licensing') }}">Licensing integration guide</a>
+                <a href="{{ route('developers.licensing.client') }}">Download licence client</a>
             </div>
             <div class="footer-col">
                 <div class="footer-col-title">Account</div>

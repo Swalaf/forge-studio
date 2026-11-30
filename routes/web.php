@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DeveloperDocsController;
 use App\Http\Controllers\MarketController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceRequestController;
@@ -19,6 +20,9 @@ Route::get('/market/{product:slug}', [MarketController::class, 'show'])->name('m
 
 Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
 Route::get('/acquisitions/{product:slug}', [AcquisitionController::class, 'show'])->name('acquisitions.show');
+
+Route::get('/developers/licensing', [DeveloperDocsController::class, 'licensing'])->name('developers.licensing');
+Route::get('/developers/licensing/ForgeLicenseClient.php', [DeveloperDocsController::class, 'client'])->name('developers.licensing.client');
 
 Route::get('/hire-us', [ServiceRequestController::class, 'create'])->name('hire-us');
 Route::post('/hire-us', [ServiceRequestController::class, 'store'])->name('hire-us.store');

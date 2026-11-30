@@ -89,6 +89,7 @@ class Nav
             self::item('support', 'Buyer support', 'author.support.index', '✉', $active, $ticketCount ?: null),
             self::item('analytics', 'Analytics', 'author.analytics.index', '▥', $active),
             self::item('settings', 'Settings', 'author.settings.edit', '⚙', $active),
+            self::item('licensing', 'Licensing guide', 'developers.licensing', '⚿', $active),
         ];
 
         return [['group' => null, 'items' => $items]];
