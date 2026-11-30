@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Webhooks;
 use App\Models\License;
 use App\Models\Order;
 use App\Notifications\OrderConfirmed;
+use App\Services\Licensing\LicenseKeyGenerator;
+use App\Services\Licensing\LicenseManager;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Shared by both gateway webhooks so a product purchase is fulfilled the same
@@ -16,6 +17,8 @@ use Illuminate\Support\Str;
  */
 class FulfillsPaidOrder
 {
+    public function __construct(private LicenseKeyGenerator $keys, private LicenseManager $manager) {}
+
     public function handle(Order $order): void
     {
         $fulfilled = DB::transaction(function () use ($order) {
@@ -52,15 +55,24 @@ class FulfillsPaidOrder
                     continue;
                 }
 
-                License::create([
+                $licenseType = $item->license_type ?? 'regular';
+
+                $license = License::create([
                     'order_item_id' => $item->id,
                     'product_id' => $item->product_id,
                     'customer_id' => $locked->customer_id,
-                    'license_key' => 'LIC-'.Str::upper(Str::random(4)).'-'.Str::upper(Str::random(4)),
-                    'license_type' => $item->license_type ?? 'regular',
+                    'licensee_name' => $locked->customer?->name,
+                    'licensee_email' => $locked->customer?->email,
+                    'purchase_reference' => $locked->order_number,
+                    'license_key' => $this->keys->generate(),
+                    'license_type' => $licenseType,
+                    'term' => 'lifetime',
+                    'max_activations' => $this->manager->defaultActivations($licenseType),
+                    'grace_days' => (int) config('licensing.default_grace_days', 7),
                     'support_until' => now()->addYear(),
                     'status' => 'active',
                 ]);
+                $license->events()->create(['event' => 'issued', 'meta' => ['source' => 'checkout', 'order' => $locked->order_number]]);
 
                 $product->increment('sales_count');
             }
