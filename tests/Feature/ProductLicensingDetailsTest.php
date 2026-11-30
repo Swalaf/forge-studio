@@ -29,7 +29,7 @@ class ProductLicensingDetailsTest extends TestCase
             ->assertOk()
             ->assertSee('Connect your script to Forge licensing')
             ->assertSee($product->slug)
-            ->assertSee("'product'      =&gt; '".$product->slug."'", false)
+            ->assertSee("'product'      => '".$product->slug."'")
             ->assertSee($pair['public'])
             ->assertDontSee($pair['secret']);
     }
