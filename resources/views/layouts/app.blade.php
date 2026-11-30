@@ -98,6 +98,12 @@
                 <a href="{{ route('hire-us') }}">Hire the studio</a>
             </div>
             <div class="footer-col">
+                <div class="footer-col-title">Developers</div>
+                <a href="{{ route('register', ['role' => 'author']) }}">Sell on Forge Market</a>
+                <a href="{{ route('developers.licensing') }}">Licensing integration guide</a>
+                <a href="{{ route('developers.licensing.client') }}">Download licence client</a>
+            </div>
+            <div class="footer-col">
                 <div class="footer-col-title">Account</div>
                 @auth
                     <a href="{{ match(auth()->user()->role) { 'admin' => route('admin.overview'), 'author' => route('author.overview'), default => route('account.overview') } }}">My account</a>
