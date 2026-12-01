@@ -22,7 +22,7 @@ Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acqu
 Route::get('/acquisitions/{product:slug}', [AcquisitionController::class, 'show'])->name('acquisitions.show');
 
 Route::get('/developers/licensing', [DeveloperDocsController::class, 'licensing'])->name('developers.licensing');
-Route::get('/developers/licensing/ForgeLicenseClient.php', [DeveloperDocsController::class, 'client'])->name('developers.licensing.client');
+Route::get('/developers/licensing/client/download', [DeveloperDocsController::class, 'client'])->name('developers.licensing.client');
 
 Route::get('/hire-us', [ServiceRequestController::class, 'create'])->name('hire-us');
 Route::post('/hire-us', [ServiceRequestController::class, 'store'])->name('hire-us.store');
