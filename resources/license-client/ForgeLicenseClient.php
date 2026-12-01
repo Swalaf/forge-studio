@@ -3,7 +3,12 @@
 /**
  * Forge Studio licence client — drop this single file into any PHP script
  * you sell through Forge Studio. No dependencies; PHP 7.4+ with ext-sodium
- * (bundled with PHP since 7.2) and ext-curl or allow_url_fopen.
+ * and ext-curl or allow_url_fopen.
+ *
+ * REQUIREMENT FOR YOUR BUYERS: the PHP "sodium" extension must be enabled on
+ * the server where your script is installed. It ships with PHP 7.2+, but many
+ * cPanel hosts leave it switched off. Call ForgeLicenseClient::missingRequirements()
+ * in your installer to show the buyer what to enable before they enter a key.
  *
  *   $license = new ForgeLicenseClient([
  *       'server'       => 'https://your-forge-studio.com',  // your Forge Studio URL
@@ -49,12 +54,44 @@ class ForgeLicenseClient
     }
 
     /**
+     * Server requirements this client needs, as messages a buyer can act on.
+     * Empty array = everything is in place. Show these in your installer.
+     *
+     * @return list<string>
+     */
+    public static function missingRequirements(): array
+    {
+        $missing = [];
+
+        if (PHP_VERSION_ID < 70400) {
+            $missing[] = 'PHP 7.4 or newer is required (this server runs '.PHP_VERSION.').';
+        }
+
+        if (! function_exists('sodium_crypto_sign_verify_detached')) {
+            $missing[] = 'The PHP "sodium" extension is not enabled. On cPanel: open "Select PHP Version" > Extensions and tick "sodium" '
+                .'(or ask your host to enable php-sodium). On a VPS: install the php-sodium package and restart PHP.';
+        }
+
+        if (! function_exists('curl_init') && ! filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+            $missing[] = 'The PHP "curl" extension (or allow_url_fopen) must be enabled so the licence can be checked.';
+        }
+
+        return $missing;
+    }
+
+    /**
      * Activate a licence key for this domain.
      *
      * @return array{valid: bool, status: string, message: string, data: array<string, mixed>}
      */
     public function activate(string $licenseKey, ?string $domain = null): array
     {
+        if ($missing = self::missingRequirements()) {
+            $this->diagnostic('requirements_missing', ['missing' => $missing]);
+
+            return $this->result(false, 'requirements_missing', implode(' ', $missing));
+        }
+
         $state = $this->load();
         $instanceId = isset($state['instance_id']) ? $state['instance_id'] : bin2hex(random_bytes(16));
 
@@ -107,6 +144,10 @@ class ForgeLicenseClient
      */
     public function check(bool $force = false): array
     {
+        if ($missing = self::missingRequirements()) {
+            return $this->result(false, 'requirements_missing', implode(' ', $missing));
+        }
+
         $state = $this->load();
 
         if (empty($state['license_key']) || empty($state['activation_token'])) {
