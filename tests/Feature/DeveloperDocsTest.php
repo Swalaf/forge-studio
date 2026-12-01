@@ -42,6 +42,10 @@ class DeveloperDocsTest extends TestCase
 
     public function test_anyone_can_download_the_licence_client(): void
     {
-        $this->get(route('developers.licensing.client'))->assertOk()->assertDownload('ForgeLicenseClient.php');
+        $url = route('developers.licensing.client');
+
+        // Nginx hands any path ending in .php to PHP-FPM as a script file, which 404s.
+        $this->assertStringEndsNotWith('.php', $url);
+        $this->get($url)->assertOk()->assertDownload('ForgeLicenseClient.php');
     }
 }
