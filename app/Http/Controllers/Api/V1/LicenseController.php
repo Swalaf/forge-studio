@@ -9,6 +9,7 @@ use App\Services\Licensing\LicenseSigner;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LicenseController extends Controller
 {
@@ -24,7 +25,10 @@ class LicenseController extends Controller
             'version' => ['nullable', 'string', 'max:40'],
         ]);
 
-        return $this->respond(function () use ($data, $request) {
+        // One transaction around activating AND building the signed reply: if signing fails
+        // (e.g. a damaged key in .env), the activation is rolled back instead of being recorded
+        // for an installation that never received its token.
+        return $this->respond(fn () => DB::transaction(function () use ($data, $request) {
             $result = $this->server->activate($data['license_key'], $data['product'], $data['domain'], [
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
@@ -32,12 +36,15 @@ class LicenseController extends Controller
                 'instance_id' => $data['instance_id'] ?? null,
             ]);
 
+            $payload = $this->server->statusPayload($result['license'], $result['activation']);
+            $this->signer->sign($payload);
+
             return [
-                'payload' => $this->server->statusPayload($result['license'], $result['activation']),
+                'payload' => $payload,
                 'extra' => ['activation_token' => $result['token']],
                 'status' => 201,
             ];
-        });
+        }));
     }
 
     public function verify(Request $request): JsonResponse

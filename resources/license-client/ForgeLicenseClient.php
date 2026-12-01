@@ -78,15 +78,23 @@ class ForgeLicenseClient
         $payload = $this->trustedPayload($response);
 
         if ($payload === null || empty($response['activation_token'])) {
+            $this->diagnostic('activation_rejected', ['trusted_payload' => $payload !== null, 'activation_token_present' => ! empty($response['activation_token'])]);
+
             return $this->result(false, 'invalid_signature', 'The licence server response could not be verified. Check the public key.');
         }
 
-        $this->save([
+        $saved = $this->save([
             'license_key' => strtoupper(trim($licenseKey)),
             'activation_token' => $response['activation_token'],
             'instance_id' => $instanceId,
             'signed' => $response['signed'],
         ]);
+
+        if (! $saved) {
+            // The server accepted the key, but without the saved state every later check() would fail.
+            return $this->result(false, 'storage_not_writable', 'The licence was accepted, but this installation could not save it to '
+                .$this->config['storage_path'].'. Make that folder writable by the web server, then activate again.', $payload);
+        }
 
         return $this->result(true, 'valid', 'Licence activated.', $payload);
     }
@@ -130,7 +138,7 @@ class ForgeLicenseClient
         }
 
         $state['signed'] = $response['signed'];
-        $this->save($state);
+        $this->save($state); // a failed save is logged; the answer below is still correct for this request
 
         if (empty($response['success'])) {
             return $this->result(false, (string) ($response['code'] ?? 'invalid'), (string) ($response['message'] ?? 'This licence is not valid.'), $payload);
@@ -207,6 +215,8 @@ class ForgeLicenseClient
         }
 
         if (! sodium_crypto_sign_verify_detached($signature, $encoded, $publicKey)) {
+            $this->diagnostic('signature_verification_failed', ['hint' => 'public_key does not match this licence server']);
+
             return null;
         }
 
@@ -222,6 +232,8 @@ class ForgeLicenseClient
         }
 
         if (! empty($payload['domain']) && $payload['domain'] !== $this->normalizedDomain()) {
+            $this->diagnostic('signed_domain_mismatch', ['expected_domain' => $this->normalizedDomain(), 'received_domain' => $payload['domain']]);
+
             return null;
         }
 
@@ -247,6 +259,7 @@ class ForgeLicenseClient
             ]);
             $raw = curl_exec($ch);
             $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch) ?: null;
             curl_close($ch);
         } else {
             $context = stream_context_create(['http' => [
@@ -259,12 +272,20 @@ class ForgeLicenseClient
 
         // Network errors, rate limits and server errors are "unreachable", never a verdict.
         if ($raw === false || $status === 0 || $status === 429 || $status >= 500) {
+            $this->diagnostic('request_failed', ['path' => $path, 'http_status' => $status, 'curl_error' => $curlError ?? null]);
+
             return null;
         }
 
         $decoded = json_decode((string) $raw, true);
 
-        return is_array($decoded) ? $decoded : null;
+        if (! is_array($decoded)) {
+            $this->diagnostic('response_not_json', ['path' => $path, 'http_status' => $status, 'starts_with' => substr((string) $raw, 0, 80)]);
+
+            return null;
+        }
+
+        return $decoded;
     }
 
     private function domain(): string
@@ -309,16 +330,32 @@ class ForgeLicenseClient
         return is_array($data) ? $data : [];
     }
 
-    private function save(array $state): void
+    private function save(array $state): bool
     {
         $path = (string) $this->config['storage_path'];
+        $dir = dirname($path);
 
-        if (! is_dir(dirname($path))) {
-            mkdir(dirname($path), 0700, true);
+        if (! is_dir($dir) && ! @mkdir($dir, 0700, true) && ! is_dir($dir)) {
+            $this->diagnostic('storage_dir_not_creatable', ['dir' => $dir]);
+
+            return false;
         }
 
-        file_put_contents($path, json_encode($state), LOCK_EX);
+        if (@file_put_contents($path, json_encode($state), LOCK_EX) === false) {
+            $this->diagnostic('storage_not_writable', ['path' => $path, 'dir_writable' => is_writable($dir)]);
+
+            return false;
+        }
+
         @chmod($path, 0600);
+
+        return true;
+    }
+
+    /** Write troubleshooting details (never the key or token) to the PHP error log. */
+    private function diagnostic(string $event, array $details = []): void
+    {
+        error_log('[Forge licensing] '.json_encode(['event' => $event] + $details));
     }
 
     /** @return array{valid: bool, status: string, message: string, data: array<string, mixed>} */

@@ -162,6 +162,23 @@ class LicenseServerApiTest extends TestCase
         $this->get('/api/v1/updates/'.$license->activations()->first()->id.'/download')->assertForbidden();
     }
 
+    public function test_activation_is_rolled_back_when_the_reply_cannot_be_signed(): void
+    {
+        $this->withoutExceptionHandling();
+        config()->set('licensing.signing_secret_key', 'damaged-key');
+        $license = $this->createLicense();
+
+        try {
+            $this->activate($license, 'shop.com');
+            $this->fail('Expected the damaged signing key to abort the activation.');
+        } catch (\RuntimeException) {
+            // The reply could not be built.
+        }
+
+        $this->assertSame(0, $license->activations()->count());
+        $this->assertDatabaseMissing('license_events', ['license_id' => $license->id, 'event' => 'activated']);
+    }
+
     public function test_licence_endpoints_are_rate_limited_per_key(): void
     {
         config()->set('licensing.rate_limit_per_key', 2);
