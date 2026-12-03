@@ -19,6 +19,8 @@ class DeveloperDocsTest extends TestCase
         $this->get(route('developers.licensing'))
             ->assertOk()
             ->assertSee('Connect your script to Forge licensing')
+            ->assertSee('Requirements for your buyers')
+            ->assertSee('missingRequirements()')
             ->assertSee($pair['public'])
             ->assertDontSee($pair['secret']);
     }

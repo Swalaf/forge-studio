@@ -27,6 +27,8 @@
     .doc-key { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .doc-key code { word-break: break-all; }
     .doc-checklist { list-style: none; padding: 0; }
+    .doc-callout { border: 1px solid #F2C94C; background: #FFF8E1; border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; font-size: 14.5px; }
+    .doc-callout strong { display: block; color: var(--ink); margin-bottom: 4px; }
     .doc-checklist li::before { content: "\2610"; margin-right: 8px; color: var(--muted); }
     @media (max-width: 860px) { .doc-layout { grid-template-columns: 1fr; } .doc-toc { position: static; display: flex; flex-wrap: wrap; } }
 </style>
@@ -44,6 +46,7 @@
             <a href="#before-you-start">Before you start</a>
             <a href="#quick-start">Quick start</a>
             <a href="#integration">Activation and gate</a>
+            <a href="#buyer-requirements">Buyer requirements</a>
             <a href="#api">API reference</a>
             <a href="#rules">Licence rules</a>
             <a href="#checklist">Checklist and testing</a>
@@ -93,7 +96,19 @@
                     <tr><td>Client file</td><td><a href="{{ route('developers.licensing.client') }}" class="btn btn-outline btn-sm">Download ForgeLicenseClient.php</a></td></tr>
                 </tbody>
             </table>
-            <p>The buyer's hosting needs PHP 7.4 or newer, the <code>sodium</code> extension (bundled since PHP 7.2), <code>curl</code> or <code>allow_url_fopen</code>, and one writable folder for a small state file, preferably outside the public web root.</p>
+            <div class="doc-callout">
+                <strong>The buyer's server must have the PHP <code>sodium</code> extension enabled.</strong>
+                It ships with PHP 7.2 and newer, but many cPanel hosts leave it switched off. Without it, activation always fails.
+                Tell your buyers in your installation guide (copy-ready text in <a href="#buyer-requirements">Requirements for your buyers</a>), and call
+                <code>ForgeLicenseClient::missingRequirements()</code> in your installer so it shows exactly what to enable.
+            </div>
+            <p>The buyer's hosting needs:</p>
+            <ul>
+                <li>PHP 7.4 or newer</li>
+                <li>The <code>sodium</code> extension enabled (check with <code>php -m | grep sodium</code>, or look for "sodium" in <code>phpinfo()</code>)</li>
+                <li>The <code>curl</code> extension, or <code>allow_url_fopen</code> on</li>
+                <li>One writable folder for a small state file (folders 0755 on cPanel), preferably outside the public web root</li>
+            </ul>
 
             <h2 id="quick-start">Quick start: add the client</h2>
             <ol>
@@ -144,6 +159,15 @@ $this-&gt;app-&gt;singleton(\ForgeLicenseClient::class, fn () =&gt; new \ForgeLi
     'data'    =&gt; [ /* signed licence details: domain, expires_at, activations_used, ... */ ],
     'offline' =&gt; true, // only when the server could not be reached
 ]</code></pre>
+
+            <h3>Check requirements in your installer</h3>
+            <p>Run this before showing the licence field. It returns plain-language messages the buyer can act on, or an empty array when the server is ready.</p>
+<pre><code>$missing = \ForgeLicenseClient::missingRequirements();
+
+if ($missing) {
+    // show each message, e.g. "The PHP "sodium" extension is not enabled. On cPanel: ..."
+}</code></pre>
+            <p><code>activate()</code> and <code>check()</code> also return <code>status: requirements_missing</code> with the same message if sodium or curl is missing.</p>
 
             <h3>1. Activation form (Laravel)</h3>
 <pre><code>Route::get('/license', [LicenseController::class, 'show'])-&gt;name('license.show');
@@ -229,6 +253,28 @@ if ($update &amp;&amp; ($update['success'] ?? false) &amp;&amp; $update['update_
             <h3>Cron jobs, queues and CLI</h3>
             <p>There is no <code>HTTP_HOST</code> outside a web request. Skip the gate in the console, or pass <code>'domain' =&gt; parse_url(config('app.url'), PHP_URL_HOST)</code> for those runs.</p>
 
+            <h2 id="buyer-requirements">Requirements for your buyers</h2>
+            <p>Copy this into your script's README or installation guide so buyers fix their server before they install:</p>
+<pre><code>## Server requirements
+
+- PHP 7.4 or newer
+- PHP extensions: sodium, curl (or allow_url_fopen), plus any your script needs
+- A writable storage folder (0755 on cPanel)
+
+### Enabling sodium (required for licence activation)
+
+cPanel with "Select PHP Version":
+  Select PHP Version &gt; Extensions &gt; tick "sodium" &gt; Save.
+
+cPanel/WHM with EasyApache 4 (or ask your host):
+  WHM &gt; EasyApache 4 &gt; Customize &gt; PHP Extensions &gt; enable phpXX-php-sodium.
+
+VPS (AlmaLinux / Rocky):   dnf install php-sodium &amp;&amp; systemctl restart php-fpm
+VPS (Ubuntu / Debian):     sodium is built in; check it is not disabled in php.ini
+
+Check it is on: create a file with &lt;?php phpinfo(); and search the page for "sodium".
+Delete that file afterwards.</code></pre>
+
             <h2 id="api">API reference</h2>
             <p>For non-PHP apps. Endpoints live under <code>{{ $serverUrl }}/api/v1</code>, take JSON and need no API token.</p>
             <table class="doc-table">
@@ -306,6 +352,7 @@ if ($update &amp;&amp; ($update['success'] ?? false) &amp;&amp; $update['update_
             <h2 id="checklist">Checklist and testing</h2>
             <ul class="doc-checklist">
                 <li>Product listed as software; slug noted</li>
+                <li>Installer calls <code>missingRequirements()</code>; README lists sodium as required</li>
                 <li>Public key copied (not empty)</li>
                 <li>Client added; server URL, slug and public key hard-coded</li>
                 <li><code>storage_path</code> writable and outside the web root</li>
@@ -332,6 +379,7 @@ if ($update &amp;&amp; ($update['success'] ?? false) &amp;&amp; $update['update_
             <table class="doc-table">
                 <thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead>
                 <tbody>
+                    <tr><td>"The PHP "sodium" extension is not enabled" / activation always fails on one host</td><td>Enable sodium on the buyer's server (see <a href="#buyer-requirements">Requirements for your buyers</a>)</td></tr>
                     <tr><td>"Response could not be verified. Check the public key."</td><td>Wrong public key in the script; copy it again from this page</td></tr>
                     <tr><td>Always unreachable</td><td>Host blocks outbound HTTPS or lacks <code>curl</code> and <code>allow_url_fopen</code>, or the server URL is wrong</td></tr>
                     <tr><td>Works on the main domain, not a subdomain</td><td>Subdomains are separate domains; activate each one</td></tr>
