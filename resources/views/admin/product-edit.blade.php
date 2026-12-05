@@ -71,5 +71,39 @@
     </label>
     <div class="listing-actions"><button type="submit" class="btn btn-dark">{{ $product->exists ? 'Save changes' : 'Create draft' }}</button><a href="{{ route('admin.products.index') }}" class="btn btn-ghost">Back to products</a></div>
 </form>
+
+@if ($product->exists)
+    <div class="card listing-form">
+        <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">Releases</div><h2>Versions &amp; changelog</h2><p>Current version: <strong>{{ $product->current_version ?: '—' }}</strong>. Approved changelogs are shown on the product page.</p></div></div>
+
+        @if ($product->is_studio_original)
+            <form method="POST" action="{{ route('admin.products.versions.store', $product) }}" enctype="multipart/form-data" style="display:grid;gap:12px">
+                @csrf
+                <div class="field-row">
+                    <div class="field"><label for="new-version">New version</label><input id="new-version" type="text" name="version" value="{{ old('version') }}" placeholder="1.1.0" required></div>
+                    <div class="field"><label for="new-version-type">Type</label><select id="new-version-type" name="type"><option value="minor" @selected(old('type') === 'minor')>Minor update</option><option value="patch" @selected(old('type') === 'patch')>Patch / fix</option><option value="new" @selected(old('type') === 'new')>New product</option></select></div>
+                </div>
+                <div class="field"><label for="new-version-changelog">Changelog</label><textarea id="new-version-changelog" name="changelog" rows="4" placeholder="What changed in this release?">{{ old('changelog') }}</textarea></div>
+                <div class="field"><label for="new-version-zip">Release ZIP (max 100 MB)</label><input id="new-version-zip" type="file" name="release_zip" accept=".zip,application/zip" required></div>
+                <div class="listing-actions"><button type="submit" class="btn btn-dark">Publish version</button></div>
+            </form>
+            <div class="listing-divider"></div>
+        @endif
+
+        @forelse ($versions as $v)
+            <form method="POST" action="{{ route('admin.products.versions.update', [$product, $v]) }}" style="display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--border-soft)">
+                @csrf @method('PUT')
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                    <strong>v{{ $v->version }} <span style="font-weight:400;color:var(--muted);font-size:13px">· {{ str($v->type)->headline() }} · {{ ($v->reviewed_at ?? $v->submitted_at ?? $v->created_at)->format('d M Y') }}</span></strong>
+                    <x-pill :tone="match ($v->status) { 'approved' => 'ok', 'pending' => 'wait', 'rejected' => 'bad', default => 'info' }">{{ str($v->status)->headline() }}</x-pill>
+                </div>
+                <div class="field"><label for="changelog-{{ $v->id }}">Changelog</label><textarea id="changelog-{{ $v->id }}" name="changelog" rows="3" placeholder="No changelog yet">{{ $v->changelog }}</textarea></div>
+                <button type="submit" class="btn btn-outline btn-sm" style="justify-self:start">Save changelog</button>
+            </form>
+        @empty
+            <p style="color:var(--muted);margin:0">No versions recorded yet.@if ($product->is_studio_original) Publish one above to add a changelog.@endif</p>
+        @endforelse
+    </div>
+@endif
 </div>
 @endsection
