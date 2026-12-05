@@ -11,6 +11,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id', 'product_id', 'description', 'license_type',
         'unit_price_cents', 'commission_cents', 'author_share_cents',
+        'affiliate_id', 'affiliate_pct', 'affiliate_cents',
     ];
 
     public function order(): BelongsTo
@@ -21,6 +22,11 @@ class OrderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function affiliate(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'affiliate_id');
     }
 
     public function license(): HasOne

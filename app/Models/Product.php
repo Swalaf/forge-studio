@@ -17,7 +17,7 @@ class Product extends Model
 {
     protected $fillable = [
         'author_id', 'category_id', 'title', 'slug', 'tagline', 'description',
-        'price_cents', 'compare_at_price_cents', 'extended_price_cents',
+        'price_cents', 'compare_at_price_cents', 'extended_price_cents', 'affiliate_pct',
         'listing_type', 'acquisition_sale_type', 'acquisition_status', 'asking_price_cents',
         'reserve_price_cents', 'minimum_offer_cents', 'auction_starts_at', 'auction_ends_at',
         'sold_to_user_id', 'sold_at', 'monthly_revenue_cents', 'monthly_profit_cents',
@@ -28,6 +28,10 @@ class Product extends Model
         'rating_avg', 'rating_count', 'sales_count', 'view_count', 'published_at',
     ];
 
+    protected $attributes = [
+        'affiliate_pct' => 20,
+    ];
+
     protected function casts(): array
     {
         return [
@@ -36,6 +40,7 @@ class Product extends Model
             'transfer_assets' => 'array',
             'verified_metrics' => 'array',
             'is_studio_original' => 'boolean',
+            'affiliate_pct' => 'integer',
             'is_featured' => 'boolean',
             'auction_starts_at' => 'datetime',
             'auction_ends_at' => 'datetime',

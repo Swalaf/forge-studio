@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Affiliates\AffiliateService;
 use App\Services\PaystackClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Stripe\Stripe;
 
 class CheckoutController extends Controller
 {
-    public function __construct(private PaystackClient $paystack) {}
+    public function __construct(private PaystackClient $paystack, private AffiliateService $affiliates) {}
 
     public function create(Product $product): View
     {
@@ -60,8 +61,7 @@ class CheckoutController extends Controller
             default => $product->price_cents,
         };
         $currency = $data['gateway'] === 'stripe' ? config('services.stripe.currency') : config('services.paystack.currency');
-        $authorSharePct = $product->is_studio_original ? 0 : $product->author->commission_pct;
-        $commissionPct = 100 - $authorSharePct;
+        $split = $this->affiliates->split($product, $priceCents, $this->affiliates->referrerFor($request, $product, $request->user()));
 
         $order = Order::create([
             'customer_id' => $request->user()->id,
@@ -80,9 +80,7 @@ class CheckoutController extends Controller
             'description' => $product->title,
             'license_type' => $data['license_type'],
             'unit_price_cents' => $priceCents,
-            'commission_cents' => (int) round($priceCents * $commissionPct / 100),
-            'author_share_cents' => (int) round($priceCents * $authorSharePct / 100),
-        ]);
+        ] + $split);
 
         return $data['gateway'] === 'stripe'
             ? $this->redirectToStripe($order, $product)

@@ -44,6 +44,7 @@ class Nav
                     self::item('orders', 'Orders & refunds', 'admin.orders.index', '▦', $active),
                     self::item('licenses', 'Licenses & support', 'admin.licenses.index', '⌸', $active),
                     self::item('payouts', 'Payouts & finance', 'admin.payouts.index', '◇', $active),
+                    self::item('affiliates', 'Affiliate commissions', 'admin.affiliates.index', '%', $active),
                 ],
             ],
             [
@@ -85,6 +86,7 @@ class Nav
             self::item('submissions', 'Submissions', 'author.submissions.index', '✓', $active, $submissionCount ?: null),
             self::item('sales', 'Sales', 'author.sales.index', '▦', $active),
             self::item('payouts', 'Earnings', 'author.payouts.index', '◈', $active),
+            self::item('affiliate', 'Affiliate', 'author.affiliate.index', '%', $active),
             self::item('reviews', 'Reviews', 'author.reviews.index', '★', $active, $reviewCount ?: null),
             self::item('support', 'Buyer support', 'author.support.index', '✉', $active, $ticketCount ?: null),
             self::item('analytics', 'Analytics', 'author.analytics.index', '▥', $active),
@@ -118,6 +120,7 @@ class Nav
             self::item('invoices', 'Invoices', 'account.invoices.index', '▦', $active),
             self::item('support', 'Support', 'account.support.index', '✉', $active, $ticketCount ?: null),
             self::item('saved', 'Saved items', 'account.saved.index', '✦', $active, $savedCount ?: null),
+            self::item('affiliate', 'Affiliate', 'account.affiliate.index', '%', $active),
             self::item('settings', 'Settings', 'account.settings.edit', '⚙', $active),
         ];
 

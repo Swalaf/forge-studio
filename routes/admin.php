@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\AcquisitionController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthorController;
@@ -54,6 +55,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->name('orders.refund');
 
+    Route::get('/affiliates', [AffiliateController::class, 'index'])->name('affiliates.index');
+    Route::post('/affiliates/{commission}/paid', [AffiliateController::class, 'markPaid'])->name('affiliates.paid');
     Route::get('/licenses', [LicenseController::class, 'index'])->name('licenses.index');
     Route::get('/licenses/create', [LicenseController::class, 'create'])->name('licenses.create');
     Route::get('/licenses/client', [LicenseController::class, 'client'])->name('licenses.client');

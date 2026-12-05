@@ -104,6 +104,21 @@ Forge Studio issues and enforces commercial licences for the scripts it sells.
   from the admin licences page) is a dependency-free PHP file to drop into each
   script you sell; set your server URL, product slug and the public key.
 
+## Affiliate programme
+
+- Any signed-in customer or developer can share a referral link (`?ref=CODE`). The
+  visit is remembered for 30 days (last link wins). Dashboards: **Account → Affiliate**
+  and **Author → Affiliate**; a "share and earn" box also appears on script pages.
+- Each script has an affiliate rate (default 20%), set by its owner on the product
+  form; 0 turns it off. It is paid from the owner's share (the studio's for studio
+  originals), so authors cannot offer more than their own share.
+- The rate is copied onto the order at checkout, so changing it never affects
+  earlier sales. Buyers cannot refer themselves and owners cannot earn on their own
+  scripts. Project (acquisition) sales are excluded.
+- Commissions are recorded when payment is confirmed, become payable after a 14-day
+  refund window, and are reversed if the order is refunded. Pay them by transfer from
+  **Admin → Affiliate commissions**, then mark them paid.
+
 ## Notifications
 
 Order confirmations, ticket replies, and review replies are real Laravel notifications
