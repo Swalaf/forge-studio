@@ -123,6 +123,23 @@
                 <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px">Live demo ↗</a>
             @endif
         </div>
+        @if ($product->affiliate_pct > 0 && ! $product->isAcquisition())
+            <div class="card card-pad" style="display:grid;gap:8px">
+                <div style="font-weight:720">Earn {{ $product->affiliate_pct }}% by sharing this script</div>
+                <div style="font-size:13px;color:var(--muted)">That's ${{ number_format($product->price_cents * $product->affiliate_pct / 10000, 2) }} for every regular licence sold through your link.</div>
+                @auth
+                    @if (in_array(auth()->user()->role, ['customer', 'author'], true) && auth()->id() !== $product->author_id)
+                        @php $affiliateLink = app(\App\Services\Affiliates\AffiliateService::class)->linkFor(auth()->user(), $product); @endphp
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <code id="aff-share-link" class="mono" style="flex:1;min-width:0;overflow-wrap:anywhere;background:var(--border-soft);border-radius:8px;padding:7px 9px;font-size:12px">{{ $affiliateLink }}</code>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="(function(b){var t=document.getElementById('aff-share-link').textContent.trim();var d=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(d)}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');d()}catch(e){}document.body.removeChild(a)}})(this)">Copy</button>
+                        </div>
+                    @endif
+                @else
+                    <a href="{{ route('register') }}" class="btn btn-outline btn-sm" style="justify-self:start">Sign up to get your link</a>
+                @endauth
+            </div>
+        @endif
         <div class="card card-pad">
             <div style="display:flex;gap:12px;align-items:center">
                 <div class="dash-logo" style="background:#0B0F19;color:#fff">{{ $product->is_studio_original ? 'F' : substr($product->author->name, 0, 1) }}</div>

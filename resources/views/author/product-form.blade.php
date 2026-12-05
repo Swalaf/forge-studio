@@ -34,6 +34,13 @@
         <div class="field"><label for="listing-price">Regular price (cents)</label><input id="listing-price" type="number" min="0" name="price_cents" value="{{ old('price_cents', $product->price_cents) }}" required></div>
         <div class="field"><label for="listing-extended">Extended price (cents)</label><input id="listing-extended" type="number" min="0" name="extended_price_cents" value="{{ old('extended_price_cents', $product->extended_price_cents) }}" placeholder="Optional"></div>
     </div>
+    <div class="field-row">
+        <div class="field">
+            <label for="listing-affiliate">Affiliate commission (%)</label>
+            <input id="listing-affiliate" type="number" min="0" max="{{ (int) auth()->user()->commission_pct }}" name="affiliate_pct" value="{{ old('affiliate_pct', $product->affiliate_pct ?? config('affiliates.default_pct', 20)) }}">
+            <span class="field-hint">Affiliates who refer a sale earn this % of the price, paid from your {{ (int) auth()->user()->commission_pct }}% share. Set 0 to turn affiliates off. Changes only apply to future sales.</span>
+        </div>
+    </div>
     @if (! $product->exists || (! $product->published_at && $product->status !== 'in_review'))
         <div class="listing-divider"></div>
         <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">04 / Release file</div><h2>Attach your build</h2><p>A private ZIP is needed before you can submit a version for review.</p></div></div>

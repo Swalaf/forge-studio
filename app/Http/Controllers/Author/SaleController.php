@@ -16,7 +16,8 @@ class SaleController extends Controller
             ->with('order.customer', 'product')->latest()->paginate(10);
 
         $rows = $items->getCollection()->map(fn ($i) => [
-            'title' => $i->order->order_number, 'meta' => $i->order->created_at->format('d M Y').' · '.($i->order->payment_method ?? 'card'),
+            'title' => $i->order->order_number, 'meta' => $i->order->created_at->format('d M Y').' · '.($i->order->payment_method ?? 'card')
+                .($i->affiliate_cents ? ' · affiliate '.$i->affiliate_pct.'% ($'.number_format($i->affiliate_cents / 100, 2).')' : ''),
             'b' => $i->product?->title ?? $i->description,
             'c' => '$'.number_format($i->author_share_cents / 100, 2),
             'status' => str($i->order->status)->headline(),

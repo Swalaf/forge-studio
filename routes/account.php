@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\AcquisitionController;
+use App\Http\Controllers\AffiliateController;
 use App\Http\Controllers\Account\DownloadController;
 use App\Http\Controllers\Account\InvoiceController;
 use App\Http\Controllers\Account\LicenseController;
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('account')->name('account.')->middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/', OverviewController::class)->name('overview');
+
+    Route::get('/affiliate', [AffiliateController::class, 'index'])->name('affiliate.index');
+    Route::post('/affiliate/payout-details', [AffiliateController::class, 'updatePayoutDetails'])->name('affiliate.payout-details');
 
     Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
 

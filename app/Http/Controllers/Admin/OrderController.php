@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Order;
+use App\Services\Affiliates\AffiliateService;
 use App\Services\PaystackClient;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
@@ -88,9 +89,11 @@ class OrderController extends Controller
         }
 
         $order->update(['status' => 'refunded']);
-        AuditLog::record('order.refunded', $order);
+        $paidOut = app(AffiliateService::class)->reverseForOrder($order);
+        AuditLog::record('order.refunded', $order, ['affiliate_commissions_already_paid' => $paidOut]);
 
-        return back()->with('status', $order->order_number.' refunded.');
+        return back()->with('status', $order->order_number.' refunded.'
+            .($paidOut ? ' Its affiliate commission was already paid out; recover it from the affiliate manually.' : ''));
     }
 
     private function refundViaStripe(Order $order): void

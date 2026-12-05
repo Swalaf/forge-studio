@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Affiliates\AffiliateService;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,6 +80,7 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
+            'affiliate_pct' => ['nullable', 'integer', 'min:0', 'max:100'],
             'demo_url' => ['nullable', 'url', 'max:255'],
             'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
@@ -86,6 +88,7 @@ class ProductController extends Controller
         ]);
         unset($data['release_zip'], $data['banner_image']);
         $data['is_featured'] = $request->boolean('is_featured');
+        $data['affiliate_pct'] ??= (int) config('affiliates.default_pct', 20);
 
         $product = DB::transaction(function () use ($request, $data): Product {
             $product = Product::create($data + [
@@ -126,6 +129,7 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
+            'affiliate_pct' => ['nullable', 'integer', 'min:0', 'max:'.app(AffiliateService::class)->maxPctFor($product)],
             'demo_url' => ['nullable', 'url', 'max:255'],
             'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
@@ -133,6 +137,9 @@ class ProductController extends Controller
             'is_featured' => ['sometimes', 'boolean'],
         ]);
         unset($data['release_zip'], $data['banner_image']);
+        if (($data['affiliate_pct'] ?? null) === null) {
+            unset($data['affiliate_pct']);
+        }
 
         if ($request->hasFile('release_zip') && ! $product->is_studio_original) {
             return back()->withErrors(['release_zip' => 'Private ZIP uploads are only available for studio products.']);

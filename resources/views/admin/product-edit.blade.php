@@ -42,6 +42,13 @@
         <div class="field"><label for="studio-price">Regular price (cents)</label><input id="studio-price" type="number" min="0" name="price_cents" value="{{ old('price_cents', $product->price_cents) }}" required></div>
         <div class="field"><label for="studio-extended">Extended price (cents)</label><input id="studio-extended" type="number" min="0" name="extended_price_cents" value="{{ old('extended_price_cents', $product->extended_price_cents) }}" placeholder="Optional"></div>
     </div>
+    <div class="field-row">
+        <div class="field">
+            <label for="studio-affiliate">Affiliate commission (%)</label>
+            <input id="studio-affiliate" type="number" min="0" max="{{ app(\App\Services\Affiliates\AffiliateService::class)->maxPctFor($product) }}" name="affiliate_pct" value="{{ old('affiliate_pct', $product->affiliate_pct ?? config('affiliates.default_pct', 20)) }}">
+            <span class="field-hint">Paid from the {{ $product->is_studio_original || ! $product->exists ? 'studio' : 'author' }}'s share. 0 turns affiliates off. Changes only apply to future sales.</span>
+        </div>
+    </div>
 
     @if (! $product->exists || $product->is_studio_original)
         <div class="listing-divider"></div>
