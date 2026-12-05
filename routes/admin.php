@@ -39,6 +39,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/products', [ProductController::class, 'store'])->name('products.store');
     Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
     Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+    Route::post('/products/{product}/versions', [ProductController::class, 'storeVersion'])->name('products.versions.store');
+    Route::put('/products/{product}/versions/{version}', [ProductController::class, 'updateVersion'])->name('products.versions.update');
     Route::post('/products/{product}/publish', [ProductController::class, 'publish'])->name('products.publish');
     Route::post('/products/{product}/hide', [ProductController::class, 'hide'])->name('products.hide');
 

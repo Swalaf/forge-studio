@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVersion;
 use App\Services\Affiliates\AffiliateService;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
@@ -117,7 +118,52 @@ class ProductController extends Controller
         return view('admin.product-edit', [
             'dashTitle' => 'Forge Admin', 'dashSub' => 'Owner console', 'navGroups' => Nav::admin('products'),
             'product' => $product, 'categories' => Category::orderBy('name')->get(),
+            'versions' => $product->versions()->latest('id')->get(),
         ]);
+    }
+
+    /**
+     * Publish a new release of a studio product: the ZIP becomes the download
+     * and the changelog is shown on the product page.
+     */
+    public function storeVersion(Request $request, Product $product): RedirectResponse
+    {
+        abort_unless($product->is_studio_original, 403);
+
+        $data = $request->validate([
+            'version' => ['required', 'string', 'max:20', 'regex:/\A\d+\.\d+\.\d+\z/'],
+            'type' => ['required', 'in:new,minor,patch'],
+            'changelog' => ['nullable', 'string', 'max:20000'],
+            'release_zip' => ['required', 'file', 'mimes:zip', 'max:102400'],
+        ]);
+
+        if ($product->versions()->where('version', $data['version'])->exists()
+            || ($product->published_at && $data['version'] === $product->current_version)) {
+            return back()->withErrors(['version' => 'Enter a new version number; '.$data['version'].' already exists.']);
+        }
+
+        DB::transaction(function () use ($request, $product, $data) {
+            $product->versions()->create([
+                'version' => $data['version'], 'type' => $data['type'], 'changelog' => $data['changelog'] ?? null,
+                'status' => 'approved', 'submitted_at' => now(), 'reviewed_at' => now(), 'reviewed_by' => $request->user()->id,
+            ]);
+            $product->update(['current_version' => $data['version']]);
+            $this->storeRelease($request, $product);
+            AuditLog::record('product_version.published', $product, ['version' => $data['version']]);
+        });
+
+        return back()->with('status', 'Version '.$data['version'].' published.');
+    }
+
+    public function updateVersion(Request $request, Product $product, ProductVersion $version): RedirectResponse
+    {
+        abort_unless($version->product_id === $product->id, 404);
+
+        $data = $request->validate(['changelog' => ['nullable', 'string', 'max:20000']]);
+        $version->update($data);
+        AuditLog::record('product_version.changelog_updated', $product, ['version' => $version->version]);
+
+        return back()->with('status', 'Changelog for '.$version->version.' saved.');
     }
 
     public function update(Request $request, Product $product): RedirectResponse

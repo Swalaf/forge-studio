@@ -4,10 +4,18 @@
 <x-page-head eyebrow="Review decision" :title="$version->product->title.' · v'.$version->version"
     :subtitle="$version->product->author->name.' · submitted '.$version->submitted_at?->format('d M Y').' · type: '.str($version->type)->headline()" />
 
+<div class="card card-pad">
+    <div class="eyebrow">Listing</div>
+    @if ($version->product->tagline)
+        <p style="margin-top:8px;font-weight:650">{{ $version->product->tagline }}</p>
+    @endif
+    <p style="margin-top:8px;font-size:13.5px;line-height:1.6;white-space:pre-line">{{ $version->product->description ?: 'No description yet.' }}</p>
+</div>
+
 @if ($version->changelog)
     <div class="card card-pad">
         <div class="eyebrow">Changelog</div>
-        <p style="margin-top:8px;font-size:13.5px;line-height:1.6">{{ $version->changelog }}</p>
+        <p style="margin-top:8px;font-size:13.5px;line-height:1.6;white-space:pre-line">{{ $version->changelog }}</p>
     </div>
 @endif
 

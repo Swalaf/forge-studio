@@ -12,7 +12,22 @@
 
         <div style="padding:26px 0 0">
             <h2 style="font-size:22px;letter-spacing:-0.025em;font-weight:750;margin-bottom:12px">{{ $product->tagline }}</h2>
-            <p style="font-size:15px;line-height:1.7;color:#4A5262;max-width:75ch;margin-bottom:24px">{{ $product->description }}</p>
+            <p style="font-size:15px;line-height:1.7;color:#4A5262;max-width:75ch;margin-bottom:24px;white-space:pre-line">{{ $product->description }}</p>
+
+            @php $releases = $product->versions()->where('status', 'approved')->latest('id')->take(10)->get(); @endphp
+            @if ($releases->isNotEmpty())
+                <div class="card card-pad" style="margin-bottom:24px">
+                    <div class="eyebrow">Changelog</div>
+                    @foreach ($releases as $release)
+                        <div style="margin-top:14px">
+                            <div style="font-weight:700;font-size:14px">v{{ $release->version }} <span style="font-weight:400;color:var(--muted);font-size:12.5px">· {{ ($release->reviewed_at ?? $release->created_at)->format('d M Y') }}</span></div>
+                            @if ($release->changelog)
+                                <p style="margin:4px 0 0;font-size:13.5px;line-height:1.6;color:#4A5262;white-space:pre-line">{{ $release->changelog }}</p>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             @if (!empty($product->tech_stack))
                 <div class="card card-pad" style="margin-bottom:16px">
