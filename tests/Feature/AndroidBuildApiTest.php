@@ -18,6 +18,9 @@ class AndroidBuildApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** What the faked GitHub API answers to a workflow dispatch. */
+    private int $githubStatus = 204;
+
     private const GOOGLE_SERVICES = '{"project_info":{"project_id":"buyer-sms"},"client":[{"client_info":{"android_client_info":{"package_name":"com.httpsms"}}}]}';
 
     protected function setUp(): void
@@ -33,7 +36,10 @@ class AndroidBuildApiTest extends TestCase
             'sandroid-sms' => ['repository' => 'seller/sandroid-sms', 'workflow' => 'build-buyer-apk.yml', 'ref' => 'main'],
         ]);
 
-        Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+        Http::fake(['api.github.com/*' => fn () => Http::response(
+            $this->githubStatus === 204 ? null : ['message' => 'Bad credentials'],
+            $this->githubStatus,
+        )]);
         Storage::fake('local');
     }
 
@@ -135,7 +141,7 @@ class AndroidBuildApiTest extends TestCase
 
     public function test_a_github_outage_fails_the_build_instead_of_leaving_it_queued(): void
     {
-        Http::fake(['api.github.com/*' => Http::response(['message' => 'Bad credentials'], 401)]);
+        $this->githubStatus = 401;
         ['license' => $license, 'token' => $token] = $this->activatedInstallation();
 
         $this->postJson(route('api.v1.android-builds.store'), $this->orderPayload($license, $token))
