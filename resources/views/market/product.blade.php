@@ -135,7 +135,19 @@
             <div style="font-size:12.5px;color:var(--muted)">Regular license · 6 months support · lifetime updates</div>
             <a href="{{ route('checkout.create', $product) }}" class="btn btn-dark btn-block" style="height:50px;margin-top:18px">Buy now — {{ $product->priceFormatted() }}</a>
             @if ($product->demo_url)
-                <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px">Live demo ↗</a>
+                <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px" target="_blank" rel="noopener">Live demo ↗</a>
+            @endif
+            @if ($product->documentation_url)
+                <a href="{{ $product->documentation_url }}" class="btn btn-ghost btn-block" style="height:42px;margin-top:8px" target="_blank" rel="noopener">Documentation ↗</a>
+            @endif
+            @if ($product->demo_credentials)
+                <div style="margin-top:12px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--border-soft)">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                        <span style="font-size:12px;font-weight:700;color:#39404F">Demo login</span>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="(function(b){var t=document.getElementById('demo-login').textContent.trim();var d=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(d)}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');d()}catch(e){}document.body.removeChild(a)}})(this)">Copy</button>
+                    </div>
+                    <div id="demo-login" class="mono" style="margin-top:6px;font-size:12.5px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere">{{ $product->demo_credentials }}</div>
+                </div>
             @endif
         </div>
         @if ($product->affiliate_pct > 0 && ! $product->isAcquisition())

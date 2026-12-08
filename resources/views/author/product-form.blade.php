@@ -27,6 +27,12 @@
         </div>
         <div class="field"><label for="listing-demo">Demo URL</label><input id="listing-demo" type="url" name="demo_url" value="{{ old('demo_url', $product->demo_url) }}" placeholder="https://"></div>
     </div>
+    <div class="field"><label for="listing-docs">Documentation URL</label><input id="listing-docs" type="url" name="documentation_url" value="{{ old('documentation_url', $product->documentation_url) }}" placeholder="https://docs.example.com"><span class="field-hint">Installation guide or user manual. Shown as a button on the product page.</span></div>
+    <div class="field">
+        <label for="listing-demo-login">Demo login details</label>
+        <textarea id="listing-demo-login" name="demo_credentials" rows="4" placeholder="Admin: admin@demo.com / demo123&#10;User: user@demo.com / demo123">{{ old('demo_credentials', $product->demo_credentials) }}</textarea>
+        <span class="field-hint">Shown publicly on the product page next to the live demo, so buyers can log in and test. Use demo-only accounts, never real passwords.</span>
+    </div>
     <x-product-banner-field :product="$product" />
     <div class="listing-divider"></div>
     <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">03 / Pricing</div><h2>Set your price</h2><p>Enter amounts in USD cents. For example, 2900 means $29.00.</p></div></div>

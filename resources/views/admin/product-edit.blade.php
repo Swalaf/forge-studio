@@ -31,6 +31,12 @@
         </div>
         <div class="field"><label for="studio-demo">Demo URL</label><input id="studio-demo" type="url" name="demo_url" value="{{ old('demo_url', $product->demo_url) }}" placeholder="https://"></div>
     </div>
+    <div class="field"><label for="studio-docs">Documentation URL</label><input id="studio-docs" type="url" name="documentation_url" value="{{ old('documentation_url', $product->documentation_url) }}" placeholder="https://docs.example.com"><span class="field-hint">Installation guide or user manual. Shown as a button on the product page.</span></div>
+    <div class="field">
+        <label for="studio-demo-login">Demo login details</label>
+        <textarea id="studio-demo-login" name="demo_credentials" rows="4" placeholder="Admin: admin@demo.com / demo123&#10;User: user@demo.com / demo123">{{ old('demo_credentials', $product->demo_credentials) }}</textarea>
+        <span class="field-hint">Shown publicly on the product page next to the live demo, so buyers can log in and test. Use demo-only accounts, never real passwords.</span>
+    </div>
 
     @if (! $product->exists || $product->is_studio_original)
         <x-product-banner-field :product="$product" />
