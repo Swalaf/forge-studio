@@ -24,7 +24,7 @@ class Product extends Model
         'monthly_visitors', 'monthly_pageviews', 'business_started_on',
         'status', 'is_studio_original', 'is_featured', 'tech_stack', 'requirements',
         'transfer_assets', 'verified_metrics', 'seller_disclosures', 'transfer_notes',
-        'due_diligence_notes', 'demo_url', 'repository_url', 'current_version',
+        'due_diligence_notes', 'demo_url', 'documentation_url', 'demo_credentials', 'repository_url', 'current_version',
         'rating_avg', 'rating_count', 'sales_count', 'view_count', 'published_at',
     ];
 

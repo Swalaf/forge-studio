@@ -181,6 +181,8 @@ class ProductController extends Controller
             // Paid out of the author's own share, so it can never exceed it.
             'affiliate_pct' => ['nullable', 'integer', 'min:0', 'max:'.(int) Auth::user()->commission_pct],
             'demo_url' => ['nullable', 'url', 'max:255'],
+            'documentation_url' => ['nullable', 'url', 'max:255'],
+            'demo_credentials' => ['nullable', 'string', 'max:2000'],
             'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
         ], [
