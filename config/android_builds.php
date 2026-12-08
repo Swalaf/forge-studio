@@ -7,7 +7,7 @@ return [
     | Android app builds for buyers
     |--------------------------------------------------------------------------
     |
-    | Scripts whose buyers need their own Android app (e.g. Sandroid SMS) can
+    | Scripts whose buyers need their own Android app (e.g. SwiftSMS) can
     | ask this server to build it. Forge Studio checks the licence, then starts
     | a GitHub Actions workflow in the product's repository; the workflow
     | uploads the finished APK back to the callback route.
@@ -26,7 +26,7 @@ return [
     | Product slug => repository, workflow file and branch to build from.
     */
     'products' => [
-        'sandroid-sms' => [
+        'swiftsms-jLyqx' => [ // SwiftSMS
             'repository' => env('ANDROID_BUILD_SANDROID_REPOSITORY', 'adeluxs/sandroid-sms'),
             'workflow' => 'build-buyer-apk.yml',
             'ref' => env('ANDROID_BUILD_SANDROID_REF', 'main'),

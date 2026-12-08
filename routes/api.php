@@ -19,7 +19,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:license-api')->group(
     Route::get('/updates/{activation}/download', [UpdateController::class, 'download'])
         ->middleware('signed')->name('updates.download');
 
-    // Buyer Android app builds (e.g. Sandroid SMS): licence-authenticated, built by GitHub Actions.
+    // Buyer Android app builds (e.g. SwiftSMS): licence-authenticated, built by GitHub Actions.
     Route::post('/android-builds', [AndroidBuildController::class, 'store'])->name('android-builds.store');
     Route::post('/android-builds/{build}/status', [AndroidBuildController::class, 'status'])->name('android-builds.status');
     Route::post('/android-builds/{build}/callback', [AndroidBuildController::class, 'callback'])->name('android-builds.callback');
