@@ -26,7 +26,7 @@ return [
     | Product slug => repository, workflow file and branch to build from.
     */
     'products' => [
-        'sandroid-sms' => [
+        'swiftsms-jLyqx' => [ // Sandroid SMS
             'repository' => env('ANDROID_BUILD_SANDROID_REPOSITORY', 'adeluxs/sandroid-sms'),
             'workflow' => 'build-buyer-apk.yml',
             'ref' => env('ANDROID_BUILD_SANDROID_REF', 'main'),
