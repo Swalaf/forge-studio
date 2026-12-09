@@ -136,8 +136,12 @@ Forge Studio issues and enforces commercial licences for the scripts it sells.
 
 Set `BACHS_SECRET_KEY` (`sk_sandbox_...` for testing, `sk_live_...` for real payments)
 and `BACHS_WEBHOOK_SECRET`, and add a webhook endpoint in the Bachs dashboard for
-`https://YOUR-DOMAIN/webhooks/bachs` with the `collection.succeeded` and
-`checkout.completed` events. Checkout then offers Bachs: the order total is charged
+`https://YOUR-DOMAIN/webhooks/bachs` (Account events) with `collection.succeeded`,
+`checkout.completed`, `collection.failed`, `collection.underpaid`, `checkout.expired`
+and `refund.paid`. Failed, underpaid and expired payments are recorded on the order and
+the buyer is emailed once; a later successful retry still completes the order. A
+refund issued in the Bachs dashboard marks the order refunded and cancels affiliate
+commission. Checkout then offers Bachs: the order total is charged
 in USD and buyers can pay by card, NGN bank transfer, mobile money or crypto (USDT,
 USDC, ETH, BNB, SOL). Orders are only fulfilled after Bachs' API confirms the
 checkout is completed. Refunds for Bachs orders are sent from the Bachs dashboard.

@@ -27,7 +27,7 @@ class FulfillsPaidOrder
         $fulfilled = DB::transaction(function () use ($order) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->first();
 
-            if (! $locked || $locked->status !== 'pending') {
+            if (! $locked || ! in_array($locked->status, Order::AWAITING_PAYMENT, true)) {
                 return false;
             }
 
