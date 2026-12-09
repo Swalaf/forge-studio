@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\License;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+class BachsGatewayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $sessionStatus = 'open';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        Notification::fake();
+        config()->set('services.bachs.secret_key', 'sk_sandbox_test');
+        config()->set('services.bachs.webhook_secret', 'whsec_test');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://sandbox-api.bachs.io/v1/checkout-sessions' => Http::response([
+                'checkout_id' => 'chk_test123', 'checkout_url' => 'https://checkout.bachs.io/c/tok', 'status' => 'open',
+            ], 201),
+            'https://sandbox-api.bachs.io/v1/checkout-sessions/chk_test123' => fn () => Http::response([
+                'checkout_id' => 'chk_test123', 'status' => $this->sessionStatus,
+            ]),
+        ]);
+    }
+
+    public function test_checkout_creates_a_usd_bachs_session_for_the_order_total(): void
+    {
+        $product = $this->product(['installation_fee_cents' => 2500]);
+
+        $this->buy($product, ['installation' => '1'])->assertRedirect('https://checkout.bachs.io/c/tok');
+
+        $order = Order::sole();
+        $this->assertSame('bachs', $order->payment_gateway);
+        $this->assertSame('chk_test123', $order->gateway_reference);
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://sandbox-api.bachs.io/v1/checkout-sessions'
+            && $r->hasHeader('Authorization', 'Bearer sk_sandbox_test')
+            && $r['pricing'] === ['currency' => 'USD', 'amount' => '125.00']
+            && ! isset($r['payment_method_types'])
+            && $r['success_url'] === route('checkout.success', $order));
+    }
+
+    public function test_a_signed_webhook_fulfils_the_order_only_once_bachs_confirms_the_checkout(): void
+    {
+        $this->buy($this->product());
+        $order = Order::sole();
+
+        $this->webhook(['type' => 'collection.succeeded', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->assertSame('pending', $order->fresh()->status);
+
+        $this->sessionStatus = 'completed';
+        $this->webhook(['type' => 'collection.succeeded', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->webhook(['type' => 'checkout.completed', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+
+        $this->assertSame('paid', $order->fresh()->status);
+        $this->assertSame(1, License::count());
+    }
+
+    public function test_webhooks_with_a_bad_or_stale_signature_are_rejected(): void
+    {
+        $this->buy($this->product());
+        $this->sessionStatus = 'completed';
+        $body = json_encode(['type' => 'collection.succeeded', 'data' => ['checkout_id' => 'chk_test123']]);
+
+        $this->call('POST', route('webhooks.bachs'), [], [], [], ['CONTENT_TYPE' => 'application/json',
+            'HTTP_X_BACHS_SIGNATURE_V2' => 't='.time().',v1='.str_repeat('0', 64)], $body)->assertStatus(400);
+
+        $old = time() - 600;
+        $this->call('POST', route('webhooks.bachs'), [], [], [], ['CONTENT_TYPE' => 'application/json',
+            'HTTP_X_BACHS_SIGNATURE_V2' => 't='.$old.',v1='.hash_hmac('sha256', $old.'.'.$body, 'whsec_test')], $body)->assertStatus(400);
+
+        $this->assertSame('pending', Order::sole()->status);
+    }
+
+    public function test_the_success_page_confirms_a_completed_checkout_if_the_webhook_is_late(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->buy($this->product(), [], $customer);
+        $this->sessionStatus = 'completed';
+
+        $this->actingAs($customer)->get(route('checkout.success', Order::sole()).'?checkout_id=chk_test123')->assertOk();
+
+        $this->assertSame('paid', Order::sole()->status);
+    }
+
+    public function test_bachs_is_offered_at_checkout_when_configured(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'customer']))->get(route('checkout.create', $this->product()))
+            ->assertOk()->assertSee('value="bachs"', false)->assertSee('crypto');
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function webhook(array $payload): TestResponse
+    {
+        $body = json_encode($payload);
+        $ts = time();
+
+        return $this->call('POST', route('webhooks.bachs'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_BACHS_SIGNATURE_V2' => 't='.$ts.',v1='.hash_hmac('sha256', $ts.'.'.$body, 'whsec_test'),
+        ], $body);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function product(array $overrides = []): Product
+    {
+        $product = Product::create($overrides + [
+            'author_id' => User::factory()->create(['role' => 'author', 'commission_pct' => 70])->id,
+            'title' => 'Nimbus', 'slug' => 'nimbus-'.uniqid(), 'price_cents' => 10000, 'status' => 'live', 'current_version' => '1.0.0',
+        ]);
+        Storage::disk('local')->put($product->downloadPath(), 'private release');
+
+        return $product;
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    private function buy(Product $product, array $extra = [], ?User $buyer = null): TestResponse
+    {
+        return $this->actingAs($buyer ?? User::factory()->create(['role' => 'customer']))
+            ->post(route('checkout.store', $product), $extra + ['license_type' => 'regular', 'gateway' => 'bachs']);
+    }
+}

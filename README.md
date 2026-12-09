@@ -132,6 +132,16 @@ Forge Studio issues and enforces commercial licences for the scripts it sells.
 - These fees use the same owner/platform split as the sale; affiliates only earn on
   the script price.
 
+## Bachs payments (cards, bank transfer, mobile money, crypto)
+
+Set `BACHS_SECRET_KEY` (`sk_sandbox_...` for testing, `sk_live_...` for real payments)
+and `BACHS_WEBHOOK_SECRET`, and add a webhook endpoint in the Bachs dashboard for
+`https://YOUR-DOMAIN/webhooks/bachs` with the `collection.succeeded` and
+`checkout.completed` events. Checkout then offers Bachs: the order total is charged
+in USD and buyers can pay by card, NGN bank transfer, mobile money or crypto (USDT,
+USDC, ETH, BNB, SOL). Orders are only fulfilled after Bachs' API confirms the
+checkout is completed. Refunds for Bachs orders are sent from the Bachs dashboard.
+
 ## Notifications
 
 Order confirmations, ticket replies, and review replies are real Laravel notifications

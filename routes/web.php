@@ -9,6 +9,7 @@ use App\Http\Controllers\DeveloperDocsController;
 use App\Http\Controllers\MarketController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -42,6 +43,7 @@ Route::get('/checkout/{order}/success', [CheckoutController::class, 'success'])-
 // Gateways call these directly — no CSRF, verified by signature instead.
 Route::post('/webhooks/stripe', StripeWebhookController::class)->withoutMiddleware(VerifyCsrfToken::class)->name('webhooks.stripe');
 Route::post('/webhooks/paystack', PaystackWebhookController::class)->withoutMiddleware(VerifyCsrfToken::class)->name('webhooks.paystack');
+Route::post('/webhooks/bachs', BachsWebhookController::class)->withoutMiddleware(VerifyCsrfToken::class)->name('webhooks.bachs');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
