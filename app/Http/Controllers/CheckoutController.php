@@ -6,6 +6,8 @@ use App\Models\License;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Affiliates\AffiliateService;
+use App\Http\Controllers\Webhooks\BachsWebhookController;
+use App\Services\BachsClient;
 use App\Services\PaystackClient;
 use App\Services\RevenueSplit;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +20,7 @@ use Stripe\Stripe;
 
 class CheckoutController extends Controller
 {
-    public function __construct(private PaystackClient $paystack, private AffiliateService $affiliates) {}
+    public function __construct(private PaystackClient $paystack, private AffiliateService $affiliates, private BachsClient $bachs) {}
 
     public function create(Product $product): View
     {
@@ -38,7 +40,7 @@ class CheckoutController extends Controller
 
         $data = $request->validate([
             'license_type' => [$product->isAcquisition() ? 'nullable' : 'required', 'in:regular,extended,acquisition'],
-            'gateway' => ['required', 'in:stripe,paystack'],
+            'gateway' => ['required', 'in:stripe,paystack,bachs'],
             'support_package' => ['nullable', 'integer', 'in:0,6,12'],
             'installation' => ['nullable', 'boolean'],
         ]);
@@ -74,7 +76,7 @@ class CheckoutController extends Controller
             'extended' => $product->extended_price_cents,
             default => $product->price_cents,
         };
-        $currency = $data['gateway'] === 'stripe' ? config('services.stripe.currency') : config('services.paystack.currency');
+        $currency = config('services.'.$data['gateway'].'.currency');
         $split = $this->affiliates->split($product, $priceCents, $this->affiliates->referrerFor($request, $product, $request->user()));
         $supportCents = $supportMonths ? $packages[$supportMonths] : 0;
         $installationCents = $request->boolean('installation') ? (int) $product->installation_fee_cents : 0;
@@ -130,7 +132,7 @@ class CheckoutController extends Controller
         $product = $license->product;
         $data = $request->validate([
             'support_package' => ['required', 'integer', 'in:6,12'],
-            'gateway' => ['required', 'in:stripe,paystack'],
+            'gateway' => ['required', 'in:stripe,paystack,bachs'],
         ]);
         $months = (int) $data['support_package'];
         $packages = $product->supportPackages();
@@ -150,7 +152,7 @@ class CheckoutController extends Controller
             'status' => 'pending',
             'payment_method' => $data['gateway'],
             'payment_gateway' => $data['gateway'],
-            'currency' => $data['gateway'] === 'stripe' ? config('services.stripe.currency') : config('services.paystack.currency'),
+            'currency' => config('services.'.$data['gateway'].'.currency'),
             'subtotal_cents' => $cents,
             'tax_cents' => 0,
             'total_cents' => $cents,
@@ -173,14 +175,26 @@ class CheckoutController extends Controller
 
     private function redirectToGateway(Order $order, string $gateway, string $name, string $cancelUrl): RedirectResponse
     {
-        return $gateway === 'stripe'
-            ? $this->redirectToStripe($order, $name, $cancelUrl)
-            : $this->redirectToPaystack($order);
+        return match ($gateway) {
+            'stripe' => $this->redirectToStripe($order, $name, $cancelUrl),
+            'bachs' => $this->redirectToBachs($order, $name, $cancelUrl),
+            default => $this->redirectToPaystack($order),
+        };
     }
 
     public function success(Order $order): View
     {
         $this->authorize('view', $order);
+
+        // Bachs redirects back with ?checkout_id; confirm with their API in case the webhook is slow.
+        if ($order->payment_gateway === 'bachs' && $order->status === 'pending' && $this->bachs->isConfigured()) {
+            try {
+                BachsWebhookController::fulfilIfCompleted($order, $this->bachs);
+                $order->refresh();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return view('market.checkout-success', ['order' => $order->load('items.product')]);
     }
@@ -239,5 +253,37 @@ class CheckoutController extends Controller
         $order->update(['gateway_reference' => $reference]);
 
         return redirect()->away($response['data']['authorization_url']);
+    }
+
+    private function redirectToBachs(Order $order, string $name, string $cancelUrl): RedirectResponse
+    {
+        if (! $this->bachs->isConfigured()) {
+            $order->delete();
+
+            return back()->withErrors(['gateway' => 'Bachs is not configured yet. Please try another payment method or contact us.']);
+        }
+
+        try {
+            $session = $this->bachs->createCheckoutSession([
+                // No catalogue product: charge the exact order total in USD. The customer can pay by
+                // card, NGN bank transfer, mobile money or crypto at the live rate.
+                'pricing' => ['currency' => 'USD', 'amount' => number_format($order->total_cents / 100, 2, '.', '')],
+                'customer' => array_filter(['email' => $order->customer->email, 'name' => $order->customer->name]),
+                'success_url' => route('checkout.success', $order),
+                'cancel_url' => $cancelUrl,
+                'reference' => 'FM-'.$order->id.'-'.Str::upper(Str::random(8)),
+                'metadata' => ['order_id' => (string) $order->id, 'description' => Str::limit($name, 200, '')],
+                'expires_in_minutes' => 120,
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            $order->delete();
+
+            return back()->withErrors(['gateway' => 'Bachs could not start the payment. Please try again or choose another method.']);
+        }
+
+        $order->update(['gateway_reference' => $session['checkout_id']]);
+
+        return redirect()->away($session['checkout_url']);
     }
 }

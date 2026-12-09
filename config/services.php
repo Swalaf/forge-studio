@@ -49,4 +49,12 @@ return [
         'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
     ],
 
+    // Bachs: cards, NGN bank transfer, African mobile money and crypto (USDT, USDC, ETH, BNB, SOL).
+    'bachs' => [
+        'secret_key' => env('BACHS_SECRET_KEY'),          // sk_sandbox_... or sk_live_...
+        'webhook_secret' => env('BACHS_WEBHOOK_SECRET'),
+        'currency' => 'USD',
+        'base_url' => env('BACHS_BASE_URL'),              // optional; chosen from the key prefix
+    ],
+
 ];

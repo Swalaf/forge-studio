@@ -78,6 +78,11 @@
                         <input type="radio" name="gateway" value="paystack"> Card / bank / USSD via Paystack
                     </label>
                 @endif
+                @if (config('services.bachs.secret_key'))
+                    <label style="display:flex;align-items:center;gap:10px;border:1px solid #DCDFE7;border-radius:11px;padding:12px 14px;cursor:pointer">
+                        <input type="radio" name="gateway" value="bachs"> Card, bank transfer, mobile money or crypto (USDT, USDC, ETH, BNB, SOL) via Bachs
+                    </label>
+                @endif
             </div>
         </div>
 

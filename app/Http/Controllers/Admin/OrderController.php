@@ -93,6 +93,7 @@ class OrderController extends Controller
         AuditLog::record('order.refunded', $order, ['affiliate_commissions_already_paid' => $paidOut]);
 
         return back()->with('status', $order->order_number.' refunded.'
+            .($order->payment_gateway === 'bachs' ? ' Bachs refunds are issued from the Bachs dashboard; send the money back there.' : '')
             .($paidOut ? ' Its affiliate commission was already paid out; recover it from the affiliate manually.' : ''));
     }
 

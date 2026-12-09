@@ -50,6 +50,9 @@
                     @if (config('services.paystack.secret_key') && strtoupper((string) config('services.paystack.currency')) === 'USD')
                         <option value="paystack">Card / bank / USSD via Paystack</option>
                     @endif
+                    @if (config('services.bachs.secret_key'))
+                        <option value="bachs">Card, bank, mobile money or crypto via Bachs</option>
+                    @endif
                 </select>
                 <button class="btn btn-dark btn-sm">{{ $license->hasActiveSupport() ? 'Extend support' : 'Renew support' }}</button>
             </div>
