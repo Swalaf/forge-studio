@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Order;
+use App\Notifications\PaymentNotCompleted;
+use App\Services\Affiliates\AffiliateService;
 use App\Services\BachsClient;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,18 +28,58 @@ class BachsWebhookController extends Controller
         }
 
         $payload = $request->json()->all();
+        $type = $payload['type'] ?? null;
+        $checkoutId = $payload['data']['checkout_id'] ?? null;
+        $order = $checkoutId ? Order::where('payment_gateway', 'bachs')->where('gateway_reference', $checkoutId)->first() : null;
 
-        // collection.succeeded and checkout.completed can arrive in either order; fulfilment is idempotent.
-        if (in_array($payload['type'] ?? null, ['collection.succeeded', 'checkout.completed'], true)) {
-            $checkoutId = $payload['data']['checkout_id'] ?? null;
-            $order = $checkoutId ? Order::where('payment_gateway', 'bachs')->where('gateway_reference', $checkoutId)->first() : null;
-
-            if ($order) {
-                self::fulfilIfCompleted($order, $bachs);
-            }
+        if (! $order) {
+            return response('ok', 200);
         }
 
+        match ($type) {
+            // Either can arrive first; fulfilment is idempotent.
+            'collection.succeeded', 'checkout.completed' => self::fulfilIfCompleted($order, $bachs),
+            'collection.failed' => $this->markUnpaid($order, 'failed', ['pending']),
+            'collection.underpaid' => $this->markUnpaid($order, 'underpaid', ['pending', 'failed']),
+            'checkout.expired' => $this->markUnpaid($order, 'expired', ['pending', 'failed']),
+            'refund.paid' => $this->markRefunded($order, $payload),
+            default => null,
+        };
+
         return response('ok', 200);
+    }
+
+    /**
+     * Record a payment that didn't complete and tell the buyer once. A failed attempt is not
+     * final: the buyer can retry on the same checkout, and a later success still fulfils.
+     *
+     * @param  list<string>  $from
+     */
+    private function markUnpaid(Order $order, string $status, array $from): void
+    {
+        $updated = Order::whereKey($order->id)->whereIn('status', $from)->update(['status' => $status]);
+
+        if ($updated) {
+            AuditLog::record('order.payment_'.$status, $order, ['gateway' => 'bachs']);
+            $order->refresh()->customer?->notify(new PaymentNotCompleted($order, $status));
+        }
+    }
+
+    /**
+     * A refund issued from the Bachs dashboard: mirror it on the order and cancel affiliate commission.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function markRefunded(Order $order, array $payload): void
+    {
+        if (! Order::whereKey($order->id)->where('status', 'paid')->update(['status' => 'refunded'])) {
+            return;
+        }
+
+        $paidOut = app(AffiliateService::class)->reverseForOrder($order);
+        AuditLog::record('order.refunded', $order, [
+            'gateway' => 'bachs', 'event_id' => $payload['id'] ?? null, 'affiliate_commissions_already_paid' => $paidOut,
+        ]);
     }
 
     /**
@@ -45,7 +88,7 @@ class BachsWebhookController extends Controller
      */
     public static function fulfilIfCompleted(Order $order, BachsClient $bachs): bool
     {
-        if ($order->status !== 'pending' || ! $order->gateway_reference) {
+        if (! in_array($order->status, Order::AWAITING_PAYMENT, true) || ! $order->gateway_reference) {
             return false;
         }
 

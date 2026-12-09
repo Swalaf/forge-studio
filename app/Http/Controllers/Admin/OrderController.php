@@ -38,7 +38,7 @@ class OrderController extends Controller
             'c' => $o->totalFormatted(),
             'status' => str($o->status)->headline(),
             'tone' => match ($o->status) {
-                'paid' => 'ok', 'pending' => 'wait', 'refunded' => 'info', 'disputed' => 'bad', default => 'info'
+                'paid' => 'ok', 'pending' => 'wait', 'refunded' => 'info', 'disputed', 'failed', 'underpaid' => 'bad', default => 'info'
             },
             'primary' => ['label' => 'View', 'url' => route('admin.orders.show', $o)],
         ]);

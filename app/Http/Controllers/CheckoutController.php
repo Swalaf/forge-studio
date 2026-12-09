@@ -187,7 +187,7 @@ class CheckoutController extends Controller
         $this->authorize('view', $order);
 
         // Bachs redirects back with ?checkout_id; confirm with their API in case the webhook is slow.
-        if ($order->payment_gateway === 'bachs' && $order->status === 'pending' && $this->bachs->isConfigured()) {
+        if ($order->payment_gateway === 'bachs' && in_array($order->status, Order::AWAITING_PAYMENT, true) && $this->bachs->isConfigured()) {
             try {
                 BachsWebhookController::fulfilIfCompleted($order, $this->bachs);
                 $order->refresh();

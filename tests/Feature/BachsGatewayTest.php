@@ -6,6 +6,7 @@ use App\Models\License;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\PaymentNotCompleted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -97,6 +98,50 @@ class BachsGatewayTest extends TestCase
         $this->actingAs($customer)->get(route('checkout.success', Order::sole()).'?checkout_id=chk_test123')->assertOk();
 
         $this->assertSame('paid', Order::sole()->status);
+    }
+
+    public function test_failed_underpaid_and_expired_payments_are_recorded_and_the_buyer_is_told_once(): void
+    {
+        $this->buy($this->product());
+        $order = Order::sole();
+
+        $this->webhook(['type' => 'collection.failed', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->webhook(['type' => 'collection.failed', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->assertSame('failed', $order->fresh()->status);
+        Notification::assertSentToTimes($order->customer, PaymentNotCompleted::class, 1);
+
+        $this->webhook(['type' => 'collection.underpaid', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->assertSame('underpaid', $order->fresh()->status);
+
+        // An underpaid crypto checkout is not overwritten by expiry.
+        $this->webhook(['type' => 'checkout.expired', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->assertSame('underpaid', $order->fresh()->status);
+        $this->assertSame(0, License::count());
+    }
+
+    public function test_a_successful_retry_after_a_failed_attempt_still_fulfils(): void
+    {
+        $this->buy($this->product());
+        $this->webhook(['type' => 'collection.failed', 'data' => ['checkout_id' => 'chk_test123']]);
+
+        $this->sessionStatus = 'completed';
+        $this->webhook(['type' => 'collection.succeeded', 'data' => ['checkout_id' => 'chk_test123']]);
+
+        $this->assertSame('paid', Order::sole()->status);
+        $this->assertSame(1, License::count());
+    }
+
+    public function test_an_abandoned_checkout_expires_and_a_bachs_refund_marks_the_order_refunded(): void
+    {
+        $this->buy($this->product());
+        $this->webhook(['type' => 'checkout.expired', 'data' => ['checkout_id' => 'chk_test123']]);
+        $this->assertSame('expired', Order::sole()->status);
+        Notification::assertSentTo(Order::sole()->customer, PaymentNotCompleted::class, fn ($n) => $n->reason === 'expired');
+
+        Order::sole()->update(['status' => 'paid']);
+        $this->webhook(['id' => 'evt_1', 'type' => 'refund.paid', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->assertSame('refunded', Order::sole()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'order.refunded', 'subject_id' => Order::sole()->id]);
     }
 
     public function test_bachs_is_offered_at_checkout_when_configured(): void

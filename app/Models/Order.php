@@ -9,6 +9,12 @@ use Illuminate\Support\Str;
 
 class Order extends Model
 {
+    /**
+     * Statuses from which a confirmed payment can still complete the order: a Bachs
+     * checkout stays open after a failed attempt or a crypto underpayment.
+     */
+    public const AWAITING_PAYMENT = ['pending', 'failed', 'underpaid'];
+
     protected $fillable = [
         'order_number', 'customer_id', 'type', 'status', 'payment_method',
         'subtotal_cents', 'tax_cents', 'total_cents',
