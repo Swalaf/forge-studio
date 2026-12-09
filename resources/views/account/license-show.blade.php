@@ -27,6 +27,39 @@
     ['k' => 'Updates', 'v' => $license->canReceiveUpdates() ? 'Included' : 'Not included', 'tone' => $license->canReceiveUpdates() ? 'ok' : 'wait'],
 ]" />
 
+@php $packages = $license->product->supportPackages(); @endphp
+<div id="support" class="card card-pad" style="display:grid;gap:12px;margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="font-weight:720">Support</div>
+        <x-pill :tone="$license->hasActiveSupport() ? 'ok' : 'wait'">{{ $license->hasActiveSupport() ? 'Active until '.$license->support_until->format('d M Y') : 'Ended'.($license->support_until ? ' '.$license->support_until->format('d M Y') : '') }}</x-pill>
+    </div>
+    @if ($packages && ! $license->isRevoked() && ! $license->isSuspended())
+        <form method="POST" action="{{ route('account.licenses.renew', $license) }}" style="display:grid;gap:10px">
+            @csrf
+            <div style="display:grid;gap:8px">
+                @foreach ($packages as $months => $cents)
+                    <label style="display:flex;justify-content:space-between;align-items:center;border:1px solid #DCDFE7;border-radius:11px;padding:10px 14px;cursor:pointer">
+                        <span><input type="radio" name="support_package" value="{{ $months }}" @checked($loop->first)> {{ $months }} months support</span>
+                        <strong>${{ number_format($cents / 100, 2) }}</strong>
+                    </label>
+                @endforeach
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <select name="gateway" aria-label="Pay with" style="height:38px;border:1px solid #DCDFE7;border-radius:10px;padding:0 10px">
+                    <option value="stripe">Card via Stripe</option>
+                    @if (config('services.paystack.secret_key') && strtoupper((string) config('services.paystack.currency')) === 'USD')
+                        <option value="paystack">Card / bank / USSD via Paystack</option>
+                    @endif
+                </select>
+                <button class="btn btn-dark btn-sm">{{ $license->hasActiveSupport() ? 'Extend support' : 'Renew support' }}</button>
+            </div>
+            <span style="font-size:12.5px;color:var(--muted)">Extra months are added after your current support ends, or from today if it has already ended.</span>
+        </form>
+    @elseif (! $packages)
+        <p style="margin:0;color:var(--muted);font-size:13.5px">This script doesn't offer paid support packages.</p>
+    @endif
+</div>
+
 <div class="card" style="overflow:hidden">
     <div style="padding:16px 20px;border-bottom:1px solid var(--border-soft);font-weight:720">Activated domains</div>
     @forelse ($activations as $a)

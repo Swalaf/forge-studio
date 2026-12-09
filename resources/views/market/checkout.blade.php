@@ -42,6 +42,31 @@
             </div>
         @endif
 
+        @if (! $product->isAcquisition())
+            <div class="field">
+                <label>Support</label>
+                <div style="display:grid;gap:8px;margin-top:4px">
+                    <label style="display:flex;justify-content:space-between;align-items:center;border:1px solid #DCDFE7;border-radius:11px;padding:12px 14px;cursor:pointer">
+                        <span><input type="radio" name="support_package" value="0" @checked(old('support_package', '0') == '0')> {{ config('support.free_months', 1) }} month free support</span>
+                        <strong>Included</strong>
+                    </label>
+                    @foreach ($product->supportPackages() as $months => $cents)
+                        <label style="display:flex;justify-content:space-between;align-items:center;border:1px solid #DCDFE7;border-radius:11px;padding:12px 14px;cursor:pointer">
+                            <span><input type="radio" name="support_package" value="{{ $months }}" @checked(old('support_package') == $months)> Add {{ $months }} months support</span>
+                            <strong>+${{ number_format($cents / 100, 2) }}</strong>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            @if ($product->offersInstallation())
+                <label style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #DCDFE7;border-radius:11px;padding:12px 14px;cursor:pointer">
+                    <span><input type="checkbox" name="installation" value="1" @checked(old('installation'))> Install it for me<br><span style="font-size:12.5px;color:var(--muted)">After payment, send your server details from your account and the developer installs it.</span></span>
+                    <strong>+${{ number_format($product->installation_fee_cents / 100, 2) }}</strong>
+                </label>
+            @endif
+        @endif
+
         <div class="field">
             <label>Pay with</label>
             <div style="display:grid;gap:8px;margin-top:4px">

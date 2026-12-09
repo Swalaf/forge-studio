@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\License;
 use App\Models\LicenseActivation;
 use App\Services\Licensing\LicenseManager;
@@ -23,12 +22,12 @@ class LicenseController extends Controller
         $rows = $licenses->getCollection()->map(fn (License $l) => [
             'title' => $l->license_key,
             'meta' => $l->active_activations_count.' of '.$l->activationLimitLabel().' installations · expires '.$l->expiryLabel(),
-            'b' => $l->product->title, 'c' => $l->support_until?->format('d M Y') ?? '—',
+            'b' => $l->product->title, 'c' => ($l->support_until?->format('d M Y') ?? '—').($l->hasActiveSupport() ? '' : ' (ended)'),
             'status' => $l->stateLabel(),
             'tone' => $l->stateTone(),
             'primary' => ['label' => 'Manage', 'url' => route('account.licenses.show', $l)],
-            'secondary' => in_array($l->status, ['expiring', 'lapsed'], true)
-                ? ['label' => 'Renew', 'url' => route('account.licenses.renew', $l), 'method' => 'POST']
+            'secondary' => ! $l->hasActiveSupport() && $l->product->supportPackages()
+                ? ['label' => 'Renew support', 'url' => route('account.licenses.show', $l).'#support']
                 : null,
         ]);
 
@@ -70,20 +69,5 @@ class LicenseController extends Controller
         }
 
         return back()->with('status', 'Installation on '.$activation->domain.' deactivated. You can now activate the licence on another domain.');
-    }
-
-    public function renew(License $license): RedirectResponse
-    {
-        $this->authorize('update', $license);
-
-        // Only a lapsed or expiring support window can be renewed here; never a suspended or revoked key.
-        if (! in_array($license->status, ['expiring', 'lapsed'], true)) {
-            return back()->withErrors(['license' => 'This licence cannot be renewed from your account. Please contact support.']);
-        }
-
-        $license->update(['status' => 'active', 'support_until' => now()->addYear()]);
-        AuditLog::record('license.renewed', $license);
-
-        return back()->with('status', 'License renewed.');
     }
 }

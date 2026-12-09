@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Account\AcquisitionController;
+use App\Http\Controllers\Account\InstallationController;
 use App\Http\Controllers\AffiliateController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Account\DownloadController;
 use App\Http\Controllers\Account\InvoiceController;
 use App\Http\Controllers\Account\LicenseController;
@@ -28,7 +30,10 @@ Route::prefix('account')->name('account.')->middleware(['auth', 'role:customer']
 
     Route::get('/licenses', [LicenseController::class, 'index'])->name('licenses.index');
     Route::get('/licenses/{license}', [LicenseController::class, 'show'])->name('licenses.show');
-    Route::post('/licenses/{license}/renew', [LicenseController::class, 'renew'])->name('licenses.renew');
+    Route::post('/licenses/{license}/renew', [CheckoutController::class, 'renewSupport'])->name('licenses.renew');
+
+    Route::get('/installations', [InstallationController::class, 'index'])->name('installations.index');
+    Route::put('/installations/{installation}', [InstallationController::class, 'update'])->name('installations.update');
     Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivateActivation'])->name('licenses.activations.deactivate');
 
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');

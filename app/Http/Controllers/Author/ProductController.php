@@ -178,6 +178,9 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
+            'support_6m_cents' => ['nullable', 'integer', 'min:0'],
+            'support_12m_cents' => ['nullable', 'integer', 'min:0'],
+            'installation_fee_cents' => ['nullable', 'integer', 'min:0'],
             // Paid out of the author's own share, so it can never exceed it.
             'affiliate_pct' => ['nullable', 'integer', 'min:0', 'max:'.(int) Auth::user()->commission_pct],
             'demo_url' => ['nullable', 'url', 'max:255'],

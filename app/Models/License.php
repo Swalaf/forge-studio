@@ -107,6 +107,11 @@ class License extends Model
         return $this->isUsable() && $this->updates_access;
     }
 
+    public function hasActiveSupport(): bool
+    {
+        return $this->support_until !== null && $this->support_until->endOfDay()->isFuture();
+    }
+
     public function isUnlimited(): bool
     {
         return $this->max_activations === null;

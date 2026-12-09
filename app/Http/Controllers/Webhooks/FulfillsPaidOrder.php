@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Webhooks;
 
+use App\Models\InstallationRequest;
 use App\Models\License;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Notifications\OrderConfirmed;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\Licensing\LicenseKeyGenerator;
@@ -34,6 +36,12 @@ class FulfillsPaidOrder
 
             foreach ($locked->items as $item) {
                 if (! $item->product_id) {
+                    continue;
+                }
+
+                if ($item->kind === 'support') {
+                    $this->extendSupport($item, $locked);
+
                     continue;
                 }
 
@@ -71,10 +79,20 @@ class FulfillsPaidOrder
                     'term' => 'lifetime',
                     'max_activations' => $this->manager->defaultActivations($licenseType),
                     'grace_days' => (int) config('licensing.default_grace_days', 7),
-                    'support_until' => now()->addYear(),
+                    'support_until' => now()->addMonths((int) config('support.free_months', 1) + (int) $item->support_months),
                     'status' => 'active',
                 ]);
                 $license->events()->create(['event' => 'issued', 'meta' => ['source' => 'checkout', 'order' => $locked->order_number]]);
+
+                if ($item->installation_cents > 0) {
+                    InstallationRequest::firstOrCreate(['order_item_id' => $item->id], [
+                        'license_id' => $license->id,
+                        'product_id' => $product->id,
+                        'customer_id' => $locked->customer_id,
+                        'owner_id' => $product->author_id,
+                        'status' => 'awaiting_details',
+                    ]);
+                }
 
                 $product->increment('sales_count');
             }
@@ -85,5 +103,24 @@ class FulfillsPaidOrder
         if ($fulfilled) {
             $order->refresh()->customer->notify(new OrderConfirmed($order));
         }
+    }
+
+    /**
+     * A paid support package extends from today, or from the current end date if support is still running.
+     */
+    private function extendSupport(OrderItem $item, Order $order): void
+    {
+        $license = $item->renewsLicense()->lockForUpdate()->first();
+
+        if (! $license) {
+            return;
+        }
+
+        $from = $license->hasActiveSupport() ? $license->support_until->copy() : now();
+        $license->update([
+            'support_until' => $from->addMonths((int) $item->support_months),
+            'status' => in_array($license->status, ['expiring', 'lapsed'], true) ? 'active' : $license->status,
+        ]);
+        $license->events()->create(['event' => 'support_renewed', 'meta' => ['months' => $item->support_months, 'order' => $order->order_number]]);
     }
 }
