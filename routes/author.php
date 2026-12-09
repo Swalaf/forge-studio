@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AffiliateController;
+use App\Http\Controllers\InstallationManagementController;
 use App\Http\Controllers\Author\AcquisitionController;
 use App\Http\Controllers\Author\AnalyticsController;
 use App\Http\Controllers\Author\OverviewController;
@@ -14,6 +15,9 @@ use App\Http\Controllers\Author\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('author')->name('author.')->middleware(['auth', 'role:author'])->group(function () {
+    Route::get('/installations', [InstallationManagementController::class, 'index'])->name('installations.index');
+    Route::post('/installations/{installation}/start', [InstallationManagementController::class, 'start'])->name('installations.start');
+    Route::post('/installations/{installation}/complete', [InstallationManagementController::class, 'complete'])->name('installations.complete');
     Route::get('/affiliate', [AffiliateController::class, 'index'])->name('affiliate.index');
     Route::post('/affiliate/payout-details', [AffiliateController::class, 'updatePayoutDetails'])->name('affiliate.payout-details');
 

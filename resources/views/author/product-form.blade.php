@@ -41,6 +41,12 @@
         <div class="field"><label for="listing-extended">Extended price (cents)</label><input id="listing-extended" type="number" min="0" name="extended_price_cents" value="{{ old('extended_price_cents', $product->extended_price_cents) }}" placeholder="Optional"></div>
     </div>
     <div class="field-row">
+        <div class="field"><label for="listing-support6">6 months support (cents)</label><input id="listing-support6" type="number" min="0" name="support_6m_cents" value="{{ old('support_6m_cents', $product->support_6m_cents) }}" placeholder="Optional, e.g. 1500"></div>
+        <div class="field"><label for="listing-support12">12 months support (cents)</label><input id="listing-support12" type="number" min="0" name="support_12m_cents" value="{{ old('support_12m_cents', $product->support_12m_cents) }}" placeholder="Optional, e.g. 2500"></div>
+        <div class="field"><label for="listing-install">Installation fee (cents)</label><input id="listing-install" type="number" min="0" name="installation_fee_cents" value="{{ old('installation_fee_cents', $product->installation_fee_cents) }}" placeholder="Optional, e.g. 2000"></div>
+    </div>
+    <span class="field-hint" style="margin-top:-8px">Every purchase includes {{ config('support.free_months', 1) }} month of free support. Buyers can add a support package or installation at checkout and renew support later. Leave a field empty to not offer it.</span>
+    <div class="field-row">
         <div class="field">
             <label for="listing-affiliate">Affiliate commission (%)</label>
             <input id="listing-affiliate" type="number" min="0" max="{{ (int) auth()->user()->commission_pct }}" name="affiliate_pct" value="{{ old('affiliate_pct', $product->affiliate_pct ?? config('affiliates.default_pct', 20)) }}">

@@ -132,7 +132,14 @@
                     <span style="font-size:15px;color:var(--muted-2);text-decoration:line-through">${{ number_format($product->compare_at_price_cents / 100, 0) }}</span>
                 @endif
             </div>
-            <div style="font-size:12.5px;color:var(--muted)">Regular license · 6 months support · lifetime updates</div>
+            <div style="font-size:12.5px;color:var(--muted)">Regular license · {{ config('support.free_months', 1) }} month free support · lifetime updates</div>
+            @if ($product->supportPackages() || $product->offersInstallation())
+                <div style="font-size:12.5px;color:var(--muted);margin-top:4px">
+                    @if ($product->supportPackages()) Extended support from ${{ number_format(min($product->supportPackages()) / 100, 2) }}@endif
+                    @if ($product->supportPackages() && $product->offersInstallation()) · @endif
+                    @if ($product->offersInstallation()) Installation service ${{ number_format($product->installation_fee_cents / 100, 2) }}@endif
+                </div>
+            @endif
             <a href="{{ route('checkout.create', $product) }}" class="btn btn-dark btn-block" style="height:50px;margin-top:18px">Buy now — {{ $product->priceFormatted() }}</a>
             @if ($product->demo_url)
                 <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px" target="_blank" rel="noopener">Live demo ↗</a>

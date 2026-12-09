@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\License;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\PaystackClient;
+use App\Services\RevenueSplit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +39,19 @@ class CheckoutController extends Controller
         $data = $request->validate([
             'license_type' => [$product->isAcquisition() ? 'nullable' : 'required', 'in:regular,extended,acquisition'],
             'gateway' => ['required', 'in:stripe,paystack'],
+            'support_package' => ['nullable', 'integer', 'in:0,6,12'],
+            'installation' => ['nullable', 'boolean'],
         ]);
+        $supportMonths = (int) ($data['support_package'] ?? 0);
+        $packages = $product->supportPackages();
+
+        if ($supportMonths && ! isset($packages[$supportMonths])) {
+            return back()->withErrors(['support_package' => 'That support package is not available for this product.']);
+        }
+
+        if ($request->boolean('installation') && ! $product->offersInstallation()) {
+            return back()->withErrors(['installation' => 'Installation is not offered for this product.']);
+        }
 
         if ($product->isAcquisition()) {
             $data['license_type'] = 'acquisition';
@@ -62,6 +76,14 @@ class CheckoutController extends Controller
         };
         $currency = $data['gateway'] === 'stripe' ? config('services.stripe.currency') : config('services.paystack.currency');
         $split = $this->affiliates->split($product, $priceCents, $this->affiliates->referrerFor($request, $product, $request->user()));
+        $supportCents = $supportMonths ? $packages[$supportMonths] : 0;
+        $installationCents = $request->boolean('installation') ? (int) $product->installation_fee_cents : 0;
+        $totalCents = $priceCents + $supportCents + $installationCents;
+
+        // Support and installation are split like the sale, but never earn affiliate commission.
+        $fees = RevenueSplit::fees($product, $supportCents + $installationCents);
+        $split['commission_cents'] += $fees['commission_cents'];
+        $split['author_share_cents'] += $fees['author_share_cents'];
 
         $order = Order::create([
             'customer_id' => $request->user()->id,
@@ -70,21 +92,90 @@ class CheckoutController extends Controller
             'payment_method' => $data['gateway'],
             'payment_gateway' => $data['gateway'],
             'currency' => $currency,
-            'subtotal_cents' => $priceCents,
+            'subtotal_cents' => $totalCents,
             'tax_cents' => 0,
-            'total_cents' => $priceCents,
+            'total_cents' => $totalCents,
         ]);
+
+        $description = $product->title
+            .($supportMonths ? ' + '.$supportMonths.' months support' : '')
+            .($installationCents ? ' + installation' : '');
 
         $order->items()->create([
             'product_id' => $product->id,
-            'description' => $product->title,
+            'description' => $description,
             'license_type' => $data['license_type'],
             'unit_price_cents' => $priceCents,
+            'support_months' => $supportMonths,
+            'support_cents' => $supportCents,
+            'installation_cents' => $installationCents,
         ] + $split);
 
-        return $data['gateway'] === 'stripe'
-            ? $this->redirectToStripe($order, $product)
-            : $this->redirectToPaystack($order, $product);
+        $cancelUrl = $product->isAcquisition() ? route('acquisitions.show', $product) : route('market.show', $product);
+
+        return $this->redirectToGateway($order, $data['gateway'], $description, $cancelUrl);
+    }
+
+    /**
+     * Buy a 6 or 12 month support package for an existing licence.
+     */
+    public function renewSupport(Request $request, License $license): RedirectResponse
+    {
+        $this->authorize('update', $license);
+
+        if ($license->isRevoked() || $license->isSuspended()) {
+            return back()->withErrors(['license' => 'Support cannot be renewed for this licence. Please contact support.']);
+        }
+
+        $product = $license->product;
+        $data = $request->validate([
+            'support_package' => ['required', 'integer', 'in:6,12'],
+            'gateway' => ['required', 'in:stripe,paystack'],
+        ]);
+        $months = (int) $data['support_package'];
+        $packages = $product->supportPackages();
+
+        if (! isset($packages[$months])) {
+            return back()->withErrors(['support_package' => 'That support package is not available for this product.']);
+        }
+
+        if (strtoupper((string) config('services.'.$data['gateway'].'.currency')) !== 'USD') {
+            return back()->withErrors(['gateway' => 'This payment method is unavailable for USD prices. Please choose another method.']);
+        }
+
+        $cents = $packages[$months];
+        $order = Order::create([
+            'customer_id' => $request->user()->id,
+            'type' => 'support',
+            'status' => 'pending',
+            'payment_method' => $data['gateway'],
+            'payment_gateway' => $data['gateway'],
+            'currency' => $data['gateway'] === 'stripe' ? config('services.stripe.currency') : config('services.paystack.currency'),
+            'subtotal_cents' => $cents,
+            'tax_cents' => 0,
+            'total_cents' => $cents,
+        ]);
+
+        $description = $product->title.' — '.$months.' months support';
+        $order->items()->create([
+            'kind' => 'support',
+            'product_id' => $product->id,
+            'license_id' => $license->id,
+            'description' => $description,
+            'license_type' => $license->license_type,
+            'unit_price_cents' => 0,
+            'support_months' => $months,
+            'support_cents' => $cents,
+        ] + RevenueSplit::fees($product, $cents));
+
+        return $this->redirectToGateway($order, $data['gateway'], $description, route('account.licenses.show', $license));
+    }
+
+    private function redirectToGateway(Order $order, string $gateway, string $name, string $cancelUrl): RedirectResponse
+    {
+        return $gateway === 'stripe'
+            ? $this->redirectToStripe($order, $name, $cancelUrl)
+            : $this->redirectToPaystack($order);
     }
 
     public function success(Order $order): View
@@ -94,7 +185,7 @@ class CheckoutController extends Controller
         return view('market.checkout-success', ['order' => $order->load('items.product')]);
     }
 
-    private function redirectToStripe(Order $order, Product $product): RedirectResponse
+    private function redirectToStripe(Order $order, string $name, string $cancelUrl): RedirectResponse
     {
         if (! config('services.stripe.secret')) {
             $order->delete();
@@ -112,13 +203,13 @@ class CheckoutController extends Controller
                 'price_data' => [
                     'currency' => $order->currency,
                     'unit_amount' => $order->total_cents,
-                    'product_data' => ['name' => $product->title],
+                    'product_data' => ['name' => $name],
                 ],
                 'quantity' => 1,
             ]],
             'metadata' => ['order_id' => $order->id],
             'success_url' => route('checkout.success', $order),
-            'cancel_url' => $product->isAcquisition() ? route('acquisitions.show', $product) : route('market.show', $product),
+            'cancel_url' => $cancelUrl,
         ]);
 
         $order->update(['gateway_reference' => $session->id]);
@@ -126,7 +217,7 @@ class CheckoutController extends Controller
         return redirect()->away($session->url);
     }
 
-    private function redirectToPaystack(Order $order, Product $product): RedirectResponse
+    private function redirectToPaystack(Order $order): RedirectResponse
     {
         if (! config('services.paystack.secret_key')) {
             $order->delete();

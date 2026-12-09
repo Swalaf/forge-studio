@@ -119,6 +119,19 @@ Forge Studio issues and enforces commercial licences for the scripts it sells.
   refund window, and are reversed if the order is refunded. Pay them by transfer from
   **Admin → Affiliate commissions**, then mark them paid.
 
+## Support and installation
+
+- Every purchase includes 1 month of free support (`FREE_SUPPORT_MONTHS`).
+- Script owners can set a 6-month and a 12-month support price and an installation
+  fee on the product form (empty = not offered). Buyers can add them at checkout and
+  renew support later from **Account → Licenses** (extends from the current end date).
+- Paid installation creates a request: the buyer sends server details from
+  **Account → Installations** (stored encrypted), and the owner works it from
+  **Author → Installations** (admins: **Admin → Installation requests**). Details are
+  deleted when the job is marked installed.
+- These fees use the same owner/platform split as the sale; affiliates only earn on
+  the script price.
+
 ## Notifications
 
 Order confirmations, ticket replies, and review replies are real Laravel notifications

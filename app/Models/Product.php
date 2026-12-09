@@ -18,6 +18,7 @@ class Product extends Model
     protected $fillable = [
         'author_id', 'category_id', 'title', 'slug', 'tagline', 'description',
         'price_cents', 'compare_at_price_cents', 'extended_price_cents', 'affiliate_pct',
+        'support_6m_cents', 'support_12m_cents', 'installation_fee_cents',
         'listing_type', 'acquisition_sale_type', 'acquisition_status', 'asking_price_cents',
         'reserve_price_cents', 'minimum_offer_cents', 'auction_starts_at', 'auction_ends_at',
         'sold_to_user_id', 'sold_at', 'monthly_revenue_cents', 'monthly_profit_cents',
@@ -151,6 +152,25 @@ class Product extends Model
     public function isAcquisition(): bool
     {
         return $this->listing_type === 'acquisition';
+    }
+
+    /**
+     * Paid support packages on offer, months => price in cents.
+     *
+     * @return array<int, int>
+     */
+    public function supportPackages(): array
+    {
+        if ($this->isAcquisition()) {
+            return [];
+        }
+
+        return array_filter([6 => (int) $this->support_6m_cents, 12 => (int) $this->support_12m_cents], fn ($cents) => $cents > 0);
+    }
+
+    public function offersInstallation(): bool
+    {
+        return ! $this->isAcquisition() && (int) $this->installation_fee_cents > 0;
     }
 
     public function isAvailableAcquisition(): bool
