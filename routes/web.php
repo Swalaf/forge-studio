@@ -32,9 +32,13 @@ Route::post('/market/{product:slug}/reviews', [ReviewController::class, 'store']
     ->middleware(['auth', 'role:customer'])
     ->name('reviews.store');
 
-Route::middleware(['auth', 'role:customer'])->group(function () {
+// Any signed-in user can open checkout; admins and developers get a clear "use a customer account" page.
+Route::middleware('auth')->group(function () {
     Route::get('/market/{product:slug}/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
     Route::post('/market/{product:slug}/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+});
+
+Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::post('/acquisitions/{product:slug}/offers', [AcquisitionController::class, 'offer'])->name('acquisitions.offers.store');
     Route::post('/acquisitions/{product:slug}/bids', [AcquisitionController::class, 'bid'])->name('acquisitions.bids.store');
 });
