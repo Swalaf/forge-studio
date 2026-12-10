@@ -40,7 +40,10 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        // Optional same-site path to continue to (e.g. back to a checkout to sign in as a customer).
+        $next = (string) $request->input('next', '');
+
+        return redirect(str_starts_with($next, '/') && ! str_starts_with($next, '//') && ! str_contains($next, '\\') ? $next : '/');
     }
 
     private function homeFor(string $role): string

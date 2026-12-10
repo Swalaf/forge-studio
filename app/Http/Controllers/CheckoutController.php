@@ -12,6 +12,7 @@ use App\Services\PaystackClient;
 use App\Services\RevenueSplit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -22,10 +23,14 @@ class CheckoutController extends Controller
 {
     public function __construct(private PaystackClient $paystack, private AffiliateService $affiliates, private BachsClient $bachs) {}
 
-    public function create(Product $product): View
+    public function create(Request $request, Product $product): View|Response
     {
         abort_unless($product->status === 'live', 404);
         abort_if($product->isAcquisition() && $product->acquisition_status === 'sold', 404);
+
+        if ($request->user()->role !== 'customer') {
+            return $this->customerAccountRequired($request, $product);
+        }
 
         return view('market.checkout', [
             'product' => $product,
@@ -33,10 +38,14 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, Product $product): RedirectResponse
+    public function store(Request $request, Product $product): RedirectResponse|Response
     {
         abort_unless($product->status === 'live', 404);
         abort_if($product->isAcquisition() && $product->acquisition_status === 'sold', 404);
+
+        if ($request->user()->role !== 'customer') {
+            return $this->customerAccountRequired($request, $product);
+        }
 
         $data = $request->validate([
             'license_type' => [$product->isAcquisition() ? 'nullable' : 'required', 'in:regular,extended,acquisition'],
@@ -171,6 +180,18 @@ class CheckoutController extends Controller
         ] + RevenueSplit::fees($product, $cents));
 
         return $this->redirectToGateway($order, $data['gateway'], $description, route('account.licenses.show', $license));
+    }
+
+    /**
+     * Purchases, licences and downloads live in the customer account area, so admins and
+     * developers are told plainly to buy with a customer account instead of seeing a bare 403.
+     */
+    private function customerAccountRequired(Request $request, Product $product): Response
+    {
+        return response()->view('market.checkout-customer-only', [
+            'product' => $product,
+            'role' => $request->user()->role === 'author' ? 'developer' : $request->user()->role,
+        ], 403);
     }
 
     private function redirectToGateway(Order $order, string $gateway, string $name, string $cancelUrl): RedirectResponse
