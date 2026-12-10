@@ -54,6 +54,10 @@ return [
         'secret_key' => env('BACHS_SECRET_KEY'),          // sk_sandbox_... or sk_live_...
         'webhook_secret' => env('BACHS_WEBHOOK_SECRET'),
         'currency' => 'USD',
+        // Currency the buyer is charged in on the Bachs page. USD keeps every buyer paying in dollars.
+        'billing_currency' => env('BACHS_BILLING_CURRENCY', 'USD'),
+        // Optional comma list to limit methods, e.g. "USD_CARD,CRYPTO". Empty = all enabled on the account.
+        'payment_methods' => env('BACHS_PAYMENT_METHODS', ''),
         'base_url' => env('BACHS_BASE_URL'),              // optional; chosen from the key prefix
     ],
 

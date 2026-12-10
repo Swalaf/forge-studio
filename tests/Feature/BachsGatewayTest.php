@@ -53,8 +53,19 @@ class BachsGatewayTest extends TestCase
         Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://sandbox-api.bachs.io/v1/checkout-sessions'
             && $r->hasHeader('Authorization', 'Bearer sk_sandbox_test')
             && $r['pricing'] === ['currency' => 'USD', 'amount' => '125.00']
+            && $r['billing_currency'] === 'USD'
             && ! isset($r['payment_method_types'])
             && $r['success_url'] === route('checkout.success', $order));
+    }
+
+    public function test_payment_methods_can_be_limited_to_dollar_options(): void
+    {
+        config()->set('services.bachs.payment_methods', 'USD_CARD, CRYPTO');
+
+        $this->buy($this->product());
+
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/v1/checkout-sessions')
+            && $r['payment_method_types'] === ['USD_CARD', 'CRYPTO']);
     }
 
     public function test_a_signed_webhook_fulfils_the_order_only_once_bachs_confirms_the_checkout(): void

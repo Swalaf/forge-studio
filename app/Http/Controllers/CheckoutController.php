@@ -285,17 +285,19 @@ class CheckoutController extends Controller
         }
 
         try {
-            $session = $this->bachs->createCheckoutSession([
+            $session = $this->bachs->createCheckoutSession(array_filter([
                 // No catalogue product: charge the exact order total in USD. The customer can pay by
                 // card, NGN bank transfer, mobile money or crypto at the live rate.
                 'pricing' => ['currency' => 'USD', 'amount' => number_format($order->total_cents / 100, 2, '.', '')],
+                'billing_currency' => config('services.bachs.billing_currency') ?: null,
+                'payment_method_types' => array_values(array_filter(array_map('trim', explode(',', (string) config('services.bachs.payment_methods'))))) ?: null,
                 'customer' => array_filter(['email' => $order->customer->email, 'name' => $order->customer->name]),
                 'success_url' => route('checkout.success', $order),
                 'cancel_url' => $cancelUrl,
                 'reference' => 'FM-'.$order->id.'-'.Str::upper(Str::random(8)),
                 'metadata' => ['order_id' => (string) $order->id, 'description' => Str::limit($name, 200, '')],
                 'expires_in_minutes' => 120,
-            ]);
+            ], fn ($value) => $value !== null));
         } catch (\Throwable $e) {
             report($e);
             $order->delete();
