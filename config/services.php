@@ -61,4 +61,12 @@ return [
         'base_url' => env('BACHS_BASE_URL'),              // optional; chosen from the key prefix
     ],
 
+    // ClamAV daemon that scans uploaded product ZIPs (App\Rules\VirusFree).
+    // When enabled, an upload that cannot be scanned is refused, not stored.
+    'clamav' => [
+        'enabled' => (bool) env('CLAMAV_ENABLED', false),
+        'socket' => env('CLAMAV_SOCKET', 'tcp://127.0.0.1:3310'), // or unix:///run/clamd.scan/clamd.sock
+        'timeout' => (float) env('CLAMAV_TIMEOUT', 60),           // seconds to wait for a verdict
+    ],
+
 ];

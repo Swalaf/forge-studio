@@ -146,6 +146,21 @@ in USD and buyers can pay by card, NGN bank transfer, mobile money or crypto (US
 USDC, ETH, BNB, SOL). Orders are only fulfilled after Bachs' API confirms the
 checkout is completed. Refunds for Bachs orders are sent from the Bachs dashboard.
 
+## Virus scanning
+
+Product ZIPs (admin studio releases, author drafts and version submissions) are
+streamed to a ClamAV daemon (`clamd`) during validation, before they are stored
+(`App\Rules\VirusFree`, `app/Services/VirusScanning/`). An infected file is
+rejected with the signature name; a file that cannot be scanned (clamd down, timed
+out, or larger than clamd's `StreamMaxLength`) is **also rejected**, never stored
+unchecked. Rejections are written to the application log.
+
+- `CLAMAV_ENABLED` (default `false`, so local development needs no clamd),
+  `CLAMAV_SOCKET` (`tcp://127.0.0.1:3310` or `unix:///path/to/clamd.sock`),
+  `CLAMAV_TIMEOUT` (seconds, default 60).
+- `php artisan app:production-readiness-check` fails while scanning is disabled
+  or clamd does not answer a `PING`.
+
 ## Notifications
 
 Order confirmations, ticket replies, and review replies are real Laravel notifications
@@ -167,7 +182,7 @@ php artisan test
 
 Covers role-gating across all three dashboards, an admin approve-and-publish flow, author review
 replies (including the cross-author 403 case), a customer can't view another customer's invoice,
-password reset end-to-end, and order fulfillment (license creation, notification, and idempotency
+password reset end-to-end, virus-scan rejection of product uploads, and order fulfillment (license creation, notification, and idempotency
 against a duplicate webhook delivery).
 
 ## AlmaLinux / Nginx deployment
@@ -246,6 +261,16 @@ systemd. Open ports 80/443 in the host firewall and Vultr firewall, and do not
 expose database, PHP-FPM, or queue endpoints publicly.
 For product ZIP uploads, set PHP-FPM's `upload_max_filesize=100M` and
 `post_max_size=110M` as well as the Nginx body limit shown above.
+
+Install ClamAV for upload scanning (EPEL): `dnf install epel-release` then
+`dnf install clamav clamd clamav-update`. In `/etc/clamd.d/scan.conf` remove the
+`Example` line if present and set `TCPSocket 3310`, `TCPAddr 127.0.0.1` and
+`StreamMaxLength 110M` (the default 25M would reject most product ZIPs). Run
+`freshclam` once, enable signature updates with
+`systemctl enable --now clamav-freshclam`, then `systemctl enable --now clamd@scan`.
+On SELinux hosts run `setsebool -P antivirus_can_scan_system 1`. Keep port 3310
+closed in the firewalls. Set `CLAMAV_ENABLED=true` in `.env`; the readiness check
+confirms clamd answers.
 PHP-FPM also needs the GD and fileinfo extensions to validate product images.
 
 On **first installation**, from the project directory, install dependencies
@@ -326,8 +351,9 @@ and keep `.env` secret.
 
 ## What's simplified for this pass
 
-- **Downloads** use private ZIPs uploaded by admins or authors; there is no virus
-  scan yet. Vet files before publishing them.
+- **Downloads** use private ZIPs uploaded by admins or authors. Every upload is
+  scanned by ClamAV (see "Virus scanning"), but signature scanning only catches
+  known malware: still review code before approving a submission.
 - **Admin "Content" and "Settings"** are simple key/value forms (`App\Models\Setting`), not a
   granular roles/permissions or integrations engine.
 - **Custom studio service work** (the "Hire the studio" quote flow) is invoiced manually by an

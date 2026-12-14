@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVersion;
+use App\Rules\VirusFree;
 use App\Services\Affiliates\AffiliateService;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
@@ -88,7 +89,7 @@ class ProductController extends Controller
             'demo_url' => ['nullable', 'url', 'max:255'],
             'documentation_url' => ['nullable', 'url', 'max:255'],
             'demo_credentials' => ['nullable', 'string', 'max:2000'],
-            'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
+            'release_zip' => ['bail', 'nullable', 'file', 'mimes:zip', 'max:102400', new VirusFree],
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
             'is_featured' => ['sometimes', 'boolean'],
         ]);
@@ -139,7 +140,7 @@ class ProductController extends Controller
             'version' => ['required', 'string', 'max:20', 'regex:/\A\d+\.\d+\.\d+\z/'],
             'type' => ['required', 'in:new,minor,patch'],
             'changelog' => ['nullable', 'string', 'max:20000'],
-            'release_zip' => ['required', 'file', 'mimes:zip', 'max:102400'],
+            'release_zip' => ['bail', 'required', 'file', 'mimes:zip', 'max:102400', new VirusFree],
         ]);
 
         if ($product->versions()->where('version', $data['version'])->exists()
@@ -187,7 +188,7 @@ class ProductController extends Controller
             'demo_url' => ['nullable', 'url', 'max:255'],
             'documentation_url' => ['nullable', 'url', 'max:255'],
             'demo_credentials' => ['nullable', 'string', 'max:2000'],
-            'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
+            'release_zip' => ['bail', 'nullable', 'file', 'mimes:zip', 'max:102400', new VirusFree],
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
             'status' => ['required', 'in:draft,in_review,changes_requested,rejected,scheduled,live,hidden'],
             'is_featured' => ['sometimes', 'boolean'],
