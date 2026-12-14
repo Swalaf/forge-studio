@@ -3,7 +3,34 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Forge Market') — by Forge Studio</title>
+    @php
+        $seoSite = \App\Support\Seo::siteName();
+        $seoTitle = trim($__env->yieldContent('title', 'Production-ready PHP &amp; Laravel scripts'));
+        $seoDescription = trim($__env->yieldContent('meta_description')) ?: e(\App\Support\Seo::defaultDescription());
+        $seoCanonical = trim($__env->yieldContent('canonical')) ?: e(url()->current());
+        $seoImage = trim($__env->yieldContent('og_image'));
+        $seoVerification = \App\Support\Seo::verificationCode();
+    @endphp
+    <title>{!! $seoTitle !!} | {{ $seoSite }}</title>
+    <meta name="description" content="{!! $seoDescription !!}">
+    <link rel="canonical" href="{!! $seoCanonical !!}">
+    <meta name="robots" content="{!! trim($__env->yieldContent('robots')) ?: 'index, follow, max-image-preview:large' !!}">
+    @if ($seoVerification)<meta name="google-site-verification" content="{{ $seoVerification }}">@endif
+    <meta property="og:site_name" content="{{ $seoSite }}">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="{!! $seoTitle !!}">
+    <meta property="og:description" content="{!! $seoDescription !!}">
+    <meta property="og:url" content="{!! $seoCanonical !!}">
+    @if ($seoImage)
+    <meta property="og:image" content="{!! $seoImage !!}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{!! $seoImage !!}">
+    @else
+    <meta name="twitter:card" content="summary">
+    @endif
+    <meta name="twitter:title" content="{!! $seoTitle !!}">
+    <meta name="twitter:description" content="{!! $seoDescription !!}">
+    @stack('jsonld')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">

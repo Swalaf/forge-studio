@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Hire the studio')
+@section('meta_description', 'Hire our team to build custom web apps, Laravel scripts, mobile apps, AI chatbots and automations.')
 @section('content')
 <section style="background:#0B0F19;color:#fff">
     <div class="container" style="padding:clamp(40px,6vw,72px) clamp(16px,4vw,32px) clamp(36px,5vw,64px);text-align:center">

@@ -1,5 +1,17 @@
 @extends('layouts.app')
-@section('title', 'Forge Market — production software you can ship this week')
+@section('title', 'Production-ready PHP & Laravel scripts you can ship this week')
+@section('meta_description', \App\Support\Seo::defaultDescription())
+@push('jsonld')
+@php
+    $seoSite = \App\Support\Seo::siteName();
+    $seoGraph = ['@context' => 'https://schema.org', '@graph' => [
+        ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => $seoSite, 'url' => url('/'), 'logo' => asset('favicon.ico')],
+        ['@type' => 'WebSite', '@id' => url('/').'#website', 'name' => $seoSite, 'url' => url('/'), 'publisher' => ['@id' => url('/').'#org'],
+            'potentialAction' => ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => route('market.browse').'?q={search_term_string}'], 'query-input' => 'required name=search_term_string']],
+    ]];
+@endphp
+<script type="application/ld+json">{!! json_encode($seoGraph, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endpush
 @section('content')
 
 <section class="hero">

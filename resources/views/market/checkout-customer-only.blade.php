@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Customer account needed — '.$product->title)
+@section('robots', 'noindex, nofollow')
 @section('content')
 <div class="container" style="max-width:560px;padding-top:40px;padding-bottom:64px">
     <div class="eyebrow">Checkout</div>

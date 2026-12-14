@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Choose a new password')
+@section('robots', 'noindex, nofollow')
 @section('content')
 <div class="auth-wrap">
     <div class="auth-card">

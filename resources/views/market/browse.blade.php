@@ -1,5 +1,13 @@
 @extends('layouts.app')
-@section('title', 'Browse the marketplace')
+@php $seoCategory = request('category') ? $categories->firstWhere('slug', request('category')) : null; @endphp
+@section('title', $seoCategory ? $seoCategory->name.' scripts' : 'Browse PHP & Laravel scripts')
+@section('meta_description', $seoCategory
+    ? 'Self-hosted '.$seoCategory->name.' scripts with licence keys, updates and developer support. Pay by card, bank transfer or crypto.'
+    : 'Browse self-hosted PHP & Laravel scripts: email & SMS marketing, LMS, eCommerce, AI chatbots and more. Licence keys, updates and support included.')
+@section('canonical', $seoCategory ? route('market.browse', ['category' => $seoCategory->slug]) : route('market.browse'))
+@if (request('q') || (request('sort') && request('sort') !== 'best_selling'))
+    @section('robots', 'noindex, follow')
+@endif
 @section('content')
 <div class="container" style="padding-top:clamp(16px,3.5vw,32px)">
     <div class="eyebrow">Marketplace <span>/</span> All products</div>

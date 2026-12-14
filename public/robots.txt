@@ -1,2 +1,11 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /author
+Disallow: /account
+Disallow: /checkout/
+Disallow: /market/*/checkout
+Disallow: /webhooks/
+Disallow: /api/
+
+Sitemap: https://swiftforge.top/sitemap.xml

@@ -7,7 +7,13 @@
     @foreach ($fields as $key => $label)
         <div class="field">
             <label>{{ $label }}</label>
-            <input type="text" name="{{ $key }}" value="{{ old($key, $values[$key]) }}" @if ($key === 'google_analytics_id') placeholder="G-XXXXXXXXXX" @endif>
+            <input type="text" name="{{ $key }}" value="{{ old($key, $values[$key]) }}" @if ($key === 'google_analytics_id') placeholder="G-XXXXXXXXXX" @elseif ($key === 'google_site_verification') placeholder="Paste the HTML tag or just the code" @endif>
+            @if ($key === 'site_name')
+                <div class="field-hint">Used in page titles, link previews and Google results (e.g. SwiftForge).</div>
+            @endif
+            @if ($key === 'google_site_verification')
+                <div class="field-hint">Search Console → Add property → URL prefix → HTML tag. Paste the whole tag; only the code is kept. Then submit {{ url('/sitemap.xml') }}.</div>
+            @endif
             @if ($key === 'google_analytics_id')
                 <div class="field-hint">From Google Analytics → Admin → Data streams → your web stream. Leave empty to switch tracking off. Admin visits are not tracked.</div>
             @endif
