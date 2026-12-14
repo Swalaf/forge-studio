@@ -120,7 +120,10 @@ class ClamAvScanner implements VirusScanner
         if ($this->connect) {
             $stream = ($this->connect)();
         } else {
-            $stream = @stream_socket_client($this->socket, $errorCode, $errorMessage, $this->timeoutSeconds);
+            $errorMessage = '';
+            $stream = $this->withoutPhpWarnings(function () use (&$errorMessage) {
+                return stream_socket_client($this->socket, $errorCode, $errorMessage, $this->timeoutSeconds);
+            });
 
             if ($stream === false) {
                 throw new VirusScannerUnavailable("Unable to connect to ClamAV at {$this->socket}: {$errorMessage}");
@@ -139,7 +142,7 @@ class ClamAvScanner implements VirusScanner
     private function send($stream, string $bytes): bool
     {
         while ($bytes !== '') {
-            $written = @fwrite($stream, $bytes);
+            $written = $this->withoutPhpWarnings(fn () => fwrite($stream, $bytes));
 
             if ($written === false || $written === 0) {
                 return false;
@@ -149,6 +152,26 @@ class ClamAvScanner implements VirusScanner
         }
 
         return true;
+    }
+
+    /**
+     * Socket failures are reported through return values and turned into
+     * VirusScannerUnavailable, so the PHP warning that accompanies them is noise.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    private function withoutPhpWarnings(Closure $callback): mixed
+    {
+        set_error_handler(fn (): bool => true);
+
+        try {
+            return $callback();
+        } finally {
+            restore_error_handler();
+        }
     }
 
     /**
