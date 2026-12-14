@@ -371,3 +371,24 @@ nav[role="navigation"][aria-label="Pagination Navigation"] span[aria-disabled] s
   .dt-row { grid-template-columns: 1fr; gap: 6px; }
   .dash-sidebar { max-width: none; }
 }
+
+/* Floating "Hire me" WhatsApp button (public storefront only) */
+.whatsapp-float {
+  position: fixed; right: 20px; bottom: 20px; z-index: 900;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 18px 12px 14px; border-radius: 999px;
+  background: #25D366; color: #fff; text-decoration: none;
+  font: 700 15px/1 var(--font-sans);
+  box-shadow: 0 10px 24px rgba(11, 15, 25, 0.18), 0 2px 6px rgba(11, 15, 25, 0.12);
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.whatsapp-float:hover { background: #1EBE5A; color: #fff; transform: translateY(-2px); box-shadow: 0 14px 28px rgba(11, 15, 25, 0.22), 0 3px 8px rgba(11, 15, 25, 0.14); }
+.whatsapp-float:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.whatsapp-float-icon { width: 24px; height: 24px; flex-shrink: 0; }
+@media (max-width: 620px) {
+  .whatsapp-float { right: 14px; bottom: 14px; padding: 14px; }
+  .whatsapp-float-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .whatsapp-float-icon { width: 28px; height: 28px; }
+}
+@media print { .whatsapp-float { display: none; } }
+@media (prefers-reduced-motion: reduce) { .whatsapp-float { transition: none; } .whatsapp-float:hover { transform: none; } }

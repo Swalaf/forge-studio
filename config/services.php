@@ -61,4 +61,10 @@ return [
         'base_url' => env('BACHS_BASE_URL'),              // optional; chosen from the key prefix
     ],
 
+    // Floating "Hire me" WhatsApp button on the public storefront.
+    // Digits only, international format without "+" (as wa.me expects).
+    'whatsapp' => [
+        'number' => env('WHATSAPP_NUMBER', '2347011401387'),
+    ],
+
 ];
