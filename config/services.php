@@ -50,6 +50,10 @@ return [
     ],
 
     // Bachs: cards, NGN bank transfer, African mobile money and crypto (USDT, USDC, ETH, BNB, SOL).
+    'google_analytics' => [
+        'id' => env('GOOGLE_ANALYTICS_ID'),
+    ],
+
     'bachs' => [
         'secret_key' => env('BACHS_SECRET_KEY'),          // sk_sandbox_... or sk_live_...
         'webhook_secret' => env('BACHS_WEBHOOK_SECRET'),

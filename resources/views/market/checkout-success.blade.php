@@ -1,5 +1,25 @@
 @extends('layouts.app')
 @section('title', 'Order '.$order->order_number)
+@if ($order->status === 'paid' && ! session()->has('ga_purchase_'.$order->id))
+    @php session()->put('ga_purchase_'.$order->id, true); @endphp
+    @push('analytics')
+    <script>
+        gtag('event', 'purchase', {
+            transaction_id: @json($order->order_number),
+            currency: 'USD',
+            value: {{ round($order->total_cents / 100, 2) }},
+            payment_type: @json($order->payment_gateway),
+            items: @json($order->items->map(fn ($item) => [
+                'item_id' => $item->product?->slug ?? 'item-'.$item->id,
+                'item_name' => $item->product?->title ?? $item->description,
+                'item_variant' => $item->kind === 'support' ? 'support renewal' : ($item->license_type ?? ''),
+                'price' => round($item->totalCents() / 100, 2),
+                'quantity' => 1,
+            ])->values()),
+        });
+    </script>
+    @endpush
+@endif
 @section('content')
 <div class="container" style="max-width:560px;padding-top:60px;text-align:center">
     @if ($order->status === 'paid')

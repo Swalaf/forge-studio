@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Support\Analytics;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class SettingController extends Controller
         'support_email' => 'Support email',
         'default_commission_pct' => 'Default author commission (%)',
         'payout_threshold_cents' => 'Minimum payout amount (cents)',
+        'google_analytics_id' => 'Google Analytics measurement ID',
     ];
 
     public function edit(): View
@@ -31,9 +33,17 @@ class SettingController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $request->merge(['google_analytics_id' => strtoupper(trim((string) $request->input('google_analytics_id'))) ?: null]);
+        $request->validate([
+            'google_analytics_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
+        ], [
+            'google_analytics_id.regex' => 'Use the GA4 measurement ID that starts with G- (for example G-AB12CD34EF).',
+        ]);
+
         foreach (array_keys(self::FIELDS) as $key) {
             Setting::put($key, $request->input($key));
         }
+        Analytics::forget();
         AuditLog::record('settings.updated');
 
         return back()->with('status', 'Settings saved.');
