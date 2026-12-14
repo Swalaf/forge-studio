@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Checkout — '.$product->title)
+@section('robots', 'noindex, nofollow')
 
 @push('styles')
 <style>

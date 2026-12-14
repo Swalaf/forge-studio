@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Order '.$order->order_number)
+@section('robots', 'noindex, nofollow')
 @if ($order->status === 'paid' && ! session()->has('ga_purchase_'.$order->id))
     @php
         session()->put('ga_purchase_'.$order->id, true);

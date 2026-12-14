@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DeveloperDocsController;
 use App\Http\Controllers\MarketController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\Webhooks\BachsWebhookController;
@@ -16,6 +17,8 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [MarketController::class, 'home'])->name('home');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
 Route::get('/market', [MarketController::class, 'browse'])->name('market.browse');
 Route::get('/market/{product:slug}', [MarketController::class, 'show'])->name('market.show');
 

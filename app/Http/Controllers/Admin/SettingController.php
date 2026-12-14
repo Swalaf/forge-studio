@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Support\Analytics;
 use App\Support\Nav;
+use App\Support\Seo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,6 +20,7 @@ class SettingController extends Controller
         'default_commission_pct' => 'Default author commission (%)',
         'payout_threshold_cents' => 'Minimum payout amount (cents)',
         'google_analytics_id' => 'Google Analytics measurement ID',
+        'google_site_verification' => 'Google Search Console verification code',
     ];
 
     public function edit(): View
@@ -34,9 +36,13 @@ class SettingController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $request->merge(['google_analytics_id' => strtoupper(trim((string) $request->input('google_analytics_id'))) ?: null]);
+        $verification = trim((string) $request->input('google_site_verification'));
+        $request->merge(['google_site_verification' => $verification === '' ? null : (Seo::cleanVerification($verification) ?? $verification)]);
         $request->validate([
             'google_analytics_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
+            'google_site_verification' => ['nullable', 'regex:/^[A-Za-z0-9_\-]{10,100}$/'],
         ], [
+            'google_site_verification.regex' => 'Paste the HTML tag Google Search Console gives you, or just the code inside content="…".',
             'google_analytics_id.regex' => 'Use the GA4 measurement ID that starts with G- (for example G-AB12CD34EF).',
         ]);
 
@@ -44,6 +50,7 @@ class SettingController extends Controller
             Setting::put($key, $request->input($key));
         }
         Analytics::forget();
+        Seo::forget();
         AuditLog::record('settings.updated');
 
         return back()->with('status', 'Settings saved.');

@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Support\Seo;
+use Illuminate\Http\Response;
+
+/**
+ * Machine-readable files for search engines and AI assistants:
+ * sitemap.xml and llms.txt (robots.txt is a static file in public/).
+ */
+class SeoController extends Controller
+{
+    public function sitemap(): Response
+    {
+        $urls = [
+            ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
+            ['loc' => route('market.browse'), 'priority' => '0.9', 'changefreq' => 'daily'],
+            ['loc' => route('acquisitions.index'), 'priority' => '0.6', 'changefreq' => 'weekly'],
+            ['loc' => route('developers.licensing'), 'priority' => '0.6', 'changefreq' => 'monthly'],
+            ['loc' => route('hire-us'), 'priority' => '0.5', 'changefreq' => 'monthly'],
+        ];
+
+        foreach (Category::query()->whereHas('products', fn ($q) => $q->software()->live())->orderBy('name')->get() as $category) {
+            $urls[] = ['loc' => route('market.browse', ['category' => $category->slug]), 'priority' => '0.7', 'changefreq' => 'weekly'];
+        }
+
+        foreach (Product::software()->live()->with('banner')->latest('updated_at')->get() as $product) {
+            $urls[] = [
+                'loc' => route('market.show', $product),
+                'lastmod' => $product->updated_at?->toAtomString(),
+                'priority' => '0.8',
+                'changefreq' => 'weekly',
+                'image' => Seo::absolute($product->banner?->url()),
+                'title' => $product->title,
+            ];
+        }
+
+        foreach (Product::acquisition()->live()->where(fn ($q) => $q->whereNull('acquisition_status')->orWhere('acquisition_status', '!=', 'sold'))->get() as $listing) {
+            $urls[] = ['loc' => route('acquisitions.show', $listing), 'lastmod' => $listing->updated_at?->toAtomString(), 'priority' => '0.5', 'changefreq' => 'weekly'];
+        }
+
+        return response()->view('seo.sitemap', ['urls' => $urls])
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    public function llms(): Response
+    {
+        $site = Seo::siteName();
+        $products = Product::software()->live()->with('category')->orderBy('title')->get();
+
+        $out = ["# {$site}", '', '> '.Seo::defaultDescription(), ''];
+        $out[] = "{$site} is a marketplace for self-hosted PHP and Laravel scripts. Every purchase comes with a licence key that activates the script on the buyer's domain, access to updates, ".config('support.free_months', 1).' month of free developer support, optional paid installation, and checkout by card, bank transfer or crypto. Prices are in US dollars.';
+        $out[] = '';
+        $out[] = '## Scripts for sale';
+        $out[] = '';
+        foreach ($products as $p) {
+            $line = "- [{$p->title}](".route('market.show', $p).'): '.Seo::describe($p->tagline, $p->description).' Price: '.$p->priceFormatted().' (USD).';
+            if ($p->category) {
+                $line .= ' Category: '.$p->category->name.'.';
+            }
+            $out[] = $line;
+        }
+        $out[] = '';
+        $out[] = '## Key pages';
+        $out[] = '';
+        $out[] = '- [Browse the marketplace]('.route('market.browse').'): all scripts, filter by category, search.';
+        $out[] = '- [Projects for sale]('.route('acquisitions.index').'): whole software projects available to acquire.';
+        $out[] = '- [Hire the studio]('.route('hire-us').'): custom development requests.';
+        $out[] = '';
+        $out[] = '## For developers';
+        $out[] = '';
+        $out[] = '- [Licensing integration guide]('.route('developers.licensing').'): how sellers connect their script to the licence server (activation, verification, updates).';
+
+        return response(implode("\n", $out)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+}

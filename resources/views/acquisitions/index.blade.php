@@ -1,5 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Projects for sale')
+@section('title', 'Software projects for sale')
+@section('meta_description', 'Buy whole software projects and SaaS businesses: source code, assets and ownership transfer.')
+@section('canonical', route('acquisitions.index'))
 @section('content')
 <div class="container" style="padding-top:clamp(18px,3.5vw,36px)">
     <div class="eyebrow">Project acquisitions <span>/</span> One-time sales</div>

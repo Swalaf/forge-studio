@@ -1,5 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Licensing integration guide')
+@section('title', 'Licensing integration guide for script sellers')
+@section('meta_description', 'Connect your PHP script to the licence server: activation, domain locking, signed offline verification, updates. Includes a drop-in PHP client.')
+@push('jsonld')
+<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'TechArticle', 'headline' => 'Licensing integration guide for script sellers', 'url' => route('developers.licensing'), 'publisher' => ['@type' => 'Organization', 'name' => \App\Support\Seo::siteName(), 'url' => url('/')]], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endpush
 
 @push('styles')
 <style>

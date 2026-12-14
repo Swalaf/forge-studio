@@ -1,5 +1,41 @@
 @extends('layouts.app')
-@section('title', $product->title)
+@php
+    $seoPrice = round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2);
+    $seoImage = \App\Support\Seo::absolute($product->banner?->url());
+    $seoDesc = \App\Support\Seo::describe($product->tagline, $product->description);
+@endphp
+@section('title', $product->title.($product->tagline ? ' — '.\Illuminate\Support\Str::limit($product->tagline, 60, '') : ''))
+@section('meta_description', $seoDesc)
+@section('canonical', route('market.show', $product))
+@section('og_type', 'product')
+@if ($seoImage) @section('og_image', $seoImage) @endif
+@push('jsonld')
+@php
+    $seoApp = array_filter([
+        '@type' => 'SoftwareApplication',
+        'name' => $product->title,
+        'description' => \App\Support\Seo::describe($product->description, $product->tagline),
+        'url' => route('market.show', $product),
+        'image' => $seoImage,
+        'applicationCategory' => 'BusinessApplication',
+        'applicationSubCategory' => $product->category?->name,
+        'operatingSystem' => 'Linux, Windows (PHP web server)',
+        'softwareVersion' => $product->current_version,
+        'author' => $product->author ? ['@type' => 'Person', 'name' => $product->author->name] : null,
+        'offers' => ['@type' => 'Offer', 'price' => number_format($seoPrice, 2, '.', ''), 'priceCurrency' => 'USD',
+            'availability' => 'https://schema.org/InStock', 'url' => route('market.show', $product)],
+        'aggregateRating' => (int) $product->rating_count > 0
+            ? ['@type' => 'AggregateRating', 'ratingValue' => round((float) $product->rating_avg, 1), 'ratingCount' => (int) $product->rating_count, 'bestRating' => 5, 'worstRating' => 1]
+            : null,
+    ]);
+    $seoCrumbs = ['@type' => 'BreadcrumbList', 'itemListElement' => array_values(array_filter([
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Marketplace', 'item' => route('market.browse')],
+        $product->category ? ['@type' => 'ListItem', 'position' => 2, 'name' => $product->category->name, 'item' => route('market.browse', ['category' => $product->category->slug])] : null,
+        ['@type' => 'ListItem', 'position' => $product->category ? 3 : 2, 'name' => $product->title, 'item' => route('market.show', $product)],
+    ]))];
+@endphp
+<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => [$seoApp, $seoCrumbs]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endpush
 @push('analytics')
 <script>
     gtag('event', 'view_item', { currency: 'USD', value: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2) }}, items: [{ item_id: @json($product->slug), item_name: @json($product->title), item_category: @json($product->category?->name), price: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2) }} }] });

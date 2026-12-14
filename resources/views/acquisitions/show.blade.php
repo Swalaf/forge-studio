@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('title', $listing->title.' acquisition')
+@section('meta_description', \App\Support\Seo::describe($listing->tagline, $listing->description))
+@section('canonical', route('acquisitions.show', $listing))
+@if ($seoImage = \App\Support\Seo::absolute($listing->banner?->url())) @section('og_image', $seoImage) @endif
 @section('content')
 <div class="container" style="padding-top:24px">
     <div class="eyebrow">Project acquisitions / {{ $listing->category?->name }} / {{ $listing->title }}</div>
