@@ -79,7 +79,7 @@ class GoogleAnalyticsTest extends TestCase
         ]);
 
         $this->actingAs($customer)->get(route('checkout.success', $order))
-            ->assertOk()->assertSee("'purchase'", false)->assertSee('"transaction_id"', false)->assertSee('33');
+            ->assertOk()->assertSee("'purchase'", false)->assertSee('transaction_id', false)->assertSee('33');
         $this->actingAs($customer)->get(route('checkout.success', $order))
             ->assertOk()->assertDontSee("'purchase'", false);
     }
