@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Services\Licensing\LicenseSigner;
+use App\Services\VirusScanning\ClamAvScanner;
+use App\Services\VirusScanning\VirusScanner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -30,6 +32,7 @@ class ProductionReadinessCheck extends Command
             $this->checkCache(),
             $this->checkPublicStorage(),
             $this->checkLicenseSigning(),
+            $this->checkVirusScanning(),
         ])->flatten()->filter()->values();
 
         if ($failures->isEmpty()) {
@@ -268,5 +271,23 @@ class ProductionReadinessCheck extends Command
         }
 
         return ['LICENSE_SIGNING_SECRET_KEY must be set so installed scripts can trust licence responses; run php artisan license:keygen.'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function checkVirusScanning(): array
+    {
+        $scanner = app(VirusScanner::class);
+
+        if (! $scanner instanceof ClamAvScanner) {
+            return ['CLAMAV_ENABLED must be true so uploaded product ZIPs are scanned for malware.'];
+        }
+
+        if (! $scanner->ping()) {
+            return ['ClamAV did not answer at '.$scanner->socket().'; start clamd or fix CLAMAV_SOCKET. Uploads are refused until it does.'];
+        }
+
+        return [];
     }
 }

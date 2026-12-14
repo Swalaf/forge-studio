@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Services\VirusScanning\ClamAvScanner;
+use App\Services\VirusScanning\DisabledVirusScanner;
+use App\Services\VirusScanning\VirusScanner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,7 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(VirusScanner::class, fn (): VirusScanner => config('services.clamav.enabled')
+            ? new ClamAvScanner((string) config('services.clamav.socket'), (float) config('services.clamav.timeout', 60))
+            : new DisabledVirusScanner);
     }
 
     /**
