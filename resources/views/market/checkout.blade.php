@@ -71,6 +71,17 @@
 </style>
 @endpush
 
+@push('analytics')
+<script>
+    gtag('event', 'begin_checkout', { currency: 'USD', items: [{ item_id: @json($product->slug), item_name: @json($product->title) }] });
+    document.addEventListener('submit', function (e) {
+        if (e.target.id !== 'checkout-form') return;
+        var g = e.target.querySelector('input[name="gateway"]:checked');
+        gtag('event', 'add_payment_info', { currency: 'USD', payment_type: g ? g.value : '', items: [{ item_id: @json($product->slug), item_name: @json($product->title) }] });
+    });
+</script>
+@endpush
+
 @section('content')
 @php
     $isAcq = $product->isAcquisition();

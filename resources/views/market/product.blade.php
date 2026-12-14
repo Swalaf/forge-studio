@@ -1,5 +1,10 @@
 @extends('layouts.app')
 @section('title', $product->title)
+@push('analytics')
+<script>
+    gtag('event', 'view_item', { currency: 'USD', value: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2) }}, items: [{ item_id: @json($product->slug), item_name: @json($product->title), item_category: @json($product->category?->name), price: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2) }} }] });
+</script>
+@endpush
 @section('content')
 <div class="container" style="padding-top:22px">
     <div class="eyebrow">Marketplace / {{ $product->category?->name }} / {{ $product->title }}</div>
