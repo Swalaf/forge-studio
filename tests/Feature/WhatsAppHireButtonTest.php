@@ -34,7 +34,7 @@ class WhatsAppHireButtonTest extends TestCase
     {
         config(['services.whatsapp.number' => '']);
 
-        $this->get('/')->assertDontSee('whatsapp-float', false);
+        $this->get('/')->assertDontSee('wa-chat', false);
     }
 
     public function test_the_admin_console_does_not_show_the_button(): void
