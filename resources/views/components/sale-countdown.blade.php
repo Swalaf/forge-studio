@@ -10,7 +10,7 @@
         <div class="sale-countdown" data-countdown="{{ $product->sale_ends_at->toIso8601String() }}" data-countdown-reload>
             <div class="sale-countdown-label">
                 <span class="sale-countdown-dot"></span>
-                {{ $product->saleDiscountPct() }}% off · sale ends in
+                Sale ends in
             </div>
             <div class="sale-countdown-units" role="timer" aria-live="off">
                 @foreach (['d' => 'Days', 'h' => 'Hours', 'm' => 'Mins', 's' => 'Secs'] as $unit => $label)
