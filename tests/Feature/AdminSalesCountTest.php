@@ -32,7 +32,7 @@ class AdminSalesCountTest extends TestCase
 
         $this->actingAs($admin)->put(route('admin.products.update', $product), [
             'title' => 'MiniMail', 'price_cents' => 2000, 'status' => 'live', 'sales_count' => 37,
-        ])->assertSessionHasNoErrors();
+        ])->assertRedirect(route('admin.products.index'))->assertSessionHasNoErrors();
 
         $this->assertSame(37, $product->fresh()->sales_count);
         $log = AuditLog::where('action', 'product.sales_count_changed')->sole();

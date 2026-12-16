@@ -233,7 +233,7 @@ class ProductController extends Controller
             $data['published_at'] = $product->published_at ?? now();
         }
 
-        $previousBanner = DB::transaction(function () use ($request, $product, $data): ?string {
+        $previousBanner = DB::transaction(function () use ($request, $product, $data, $previousSales): ?string {
             $product->update($data);
             $this->storeRelease($request, $product);
             $previousBanner = $request->hasFile('banner_image')
