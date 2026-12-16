@@ -13,7 +13,7 @@
                 </div>
             </a>
             <div style="padding:0 14px 14px;display:flex;justify-content:space-between;align-items:center">
-                <span style="font-size:16px;font-weight:800">{{ $item->product->priceFormatted() }}</span>
+                <span style="font-size:16px;font-weight:800">@if ($item->product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $item->product->regularPriceFormatted() }}</span>@endif{{ $item->product->priceFormatted() }}</span>
                 <form method="POST" action="{{ route('account.saved.destroy', $item->product) }}">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-outline btn-sm">Remove</button>

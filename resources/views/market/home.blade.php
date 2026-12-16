@@ -88,7 +88,7 @@
                         <div class="eyebrow" style="margin-top:3px">{{ $product->category?->name }} · {{ $product->sales_count }} sales</div>
                     </div>
                     <div style="text-align:right">
-                        <div style="font-size:14.5px;font-weight:750">{{ $product->priceFormatted() }}</div>
+                        <div style="font-size:14.5px;font-weight:750">@if ($product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $product->regularPriceFormatted() }}</span>@endif{{ $product->priceFormatted() }}</div>
                         <div style="font-size:11.5px;color:var(--muted)">★ {{ number_format($product->rating_avg, 1) }}</div>
                     </div>
                 </a>
@@ -107,7 +107,10 @@
                         <span style="font-size:14.5px;font-weight:700;letter-spacing:-0.01em">{{ $product->title }}</span>
                         <div style="font-size:13px;color:var(--muted);margin-top:5px">{{ $product->tagline }}</div>
                     </div>
-                    <div style="font-size:15px;font-weight:750">{{ $product->priceFormatted() }}</div>
+                    <div style="text-align:right;flex-shrink:0">
+                        <div style="font-size:15px;font-weight:750">@if ($product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $product->regularPriceFormatted() }}</span>@endif{{ $product->priceFormatted() }}</div>
+                        @if ($product->onSale() && $product->sale_ends_at)<div style="margin-top:5px"><x-sale-countdown :product="$product" compact /></div>@endif
+                    </div>
                 </a>
             @empty
                 <p style="color:var(--muted)">No releases yet.</p>

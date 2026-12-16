@@ -160,5 +160,6 @@
 
 @include('partials.whatsapp-float')
 
+@stack('scripts')
 </body>
 </html>

@@ -17,7 +17,7 @@ class Product extends Model
 {
     protected $fillable = [
         'author_id', 'category_id', 'title', 'slug', 'tagline', 'description',
-        'price_cents', 'compare_at_price_cents', 'extended_price_cents', 'affiliate_pct',
+        'price_cents', 'compare_at_price_cents', 'sale_price_cents', 'sale_ends_at', 'extended_price_cents', 'affiliate_pct',
         'support_6m_cents', 'support_12m_cents', 'installation_fee_cents',
         'listing_type', 'acquisition_sale_type', 'acquisition_status', 'asking_price_cents',
         'reserve_price_cents', 'minimum_offer_cents', 'auction_starts_at', 'auction_ends_at',
@@ -36,6 +36,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'sale_ends_at' => 'datetime',
             'tech_stack' => 'array',
             'requirements' => 'array',
             'transfer_assets' => 'array',
@@ -226,9 +227,62 @@ class Product extends Model
         return $query->acquisition()->live()->where('acquisition_status', 'available');
     }
 
+    /**
+     * A sale is running when a sale price below the regular price is set and
+     * its end time (if any) has not passed. When it ends the regular price
+     * comes back on its own.
+     */
+    public function onSale(): bool
+    {
+        return $this->sale_price_cents !== null
+            && (int) $this->sale_price_cents < (int) $this->price_cents
+            && ($this->sale_ends_at === null || $this->sale_ends_at->isFuture());
+    }
+
+    /** What a regular licence costs right now (sale price while a sale runs). */
+    public function currentPriceCents(): int
+    {
+        return $this->onSale() ? (int) $this->sale_price_cents : (int) $this->price_cents;
+    }
+
+    public function saleDiscountPct(): int
+    {
+        if (! $this->onSale() || (int) $this->price_cents === 0) {
+            return 0;
+        }
+
+        return (int) round(100 - ((int) $this->sale_price_cents * 100 / (int) $this->price_cents));
+    }
+
+    /** Price before the sale, shown struck through (or the old compare-at price). */
+    public function wasPriceCents(): ?int
+    {
+        if ($this->onSale()) {
+            return (int) $this->price_cents;
+        }
+
+        return $this->compare_at_price_cents > $this->price_cents ? (int) $this->compare_at_price_cents : null;
+    }
+
+    public static function money(int $cents): string
+    {
+        return '$'.number_format($cents / 100, $cents % 100 === 0 ? 0 : 2);
+    }
+
     public function priceFormatted(): string
     {
-        return '$'.number_format($this->price_cents / 100, 0);
+        return self::money($this->currentPriceCents());
+    }
+
+    public function regularPriceFormatted(): string
+    {
+        return self::money((int) $this->price_cents);
+    }
+
+    /** SQL expression for the current price, for sorting by price. */
+    public static function currentPriceSql(): string
+    {
+        return 'CASE WHEN sale_price_cents IS NOT NULL AND sale_price_cents < price_cents AND (sale_ends_at IS NULL OR sale_ends_at > ?) THEN sale_price_cents ELSE price_cents END';
     }
 
     public function askingPriceFormatted(): string
