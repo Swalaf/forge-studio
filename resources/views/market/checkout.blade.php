@@ -88,7 +88,7 @@
     $isAcq = $product->isAcquisition();
     $freeMonths = (int) config('support.free_months', 1);
     $supportPackages = $product->supportPackages();
-    $basePrice = $isAcq ? (int) ($product->asking_price_cents ?? $product->price_cents) : (int) $product->price_cents;
+    $basePrice = $isAcq ? (int) ($product->asking_price_cents ?? $product->price_cents) : $product->currentPriceCents();
     $money = fn (int $cents) => '$'.number_format($cents / 100, 2);
     $gateways = ['stripe' => (bool) config('services.stripe.secret'),
         'paystack' => config('services.paystack.secret_key') && strtoupper((string) config('services.paystack.currency')) === 'USD',
@@ -149,13 +149,13 @@
                 @else
                     <div class="co-options {{ $product->extended_price_cents ? 'two' : '' }}">
                         <label class="co-opt">
-                            <input type="radio" name="license_type" value="regular" data-price="{{ (int) $product->price_cents }}" data-label="Regular licence" @checked(old('license_type', 'regular') === 'regular')>
+                            <input type="radio" name="license_type" value="regular" data-price="{{ $product->currentPriceCents() }}" data-label="Regular licence" @checked(old('license_type', 'regular') === 'regular')>
                             <span class="co-mark"></span>
                             <span class="co-opt-body">
-                                <span class="co-opt-title">Regular licence</span>
+                                <span class="co-opt-title">Regular licence @if ($product->onSale())<span class="sale-badge">-{{ $product->saleDiscountPct() }}%</span>@endif</span>
                                 <span class="co-opt-desc">Standard licence key for this script.</span>
                             </span>
-                            <span class="co-opt-price">{{ $money((int) $product->price_cents) }}</span>
+                            <span class="co-opt-price">@if ($product->onSale())<span class="price-was" style="font-size:12.5px;margin-right:5px">{{ $money((int) $product->price_cents) }}</span>@endif{{ $money($product->currentPriceCents()) }}</span>
                         </label>
                         @if ($product->extended_price_cents)
                             <label class="co-opt">
@@ -289,6 +289,9 @@
                     </div>
                 </div>
 
+                @if ($product->onSale() && $product->sale_ends_at && ! $isAcq)
+                    <div style="padding:12px 20px 0"><x-sale-countdown :product="$product" compact /></div>
+                @endif
                 <div class="co-lines" id="co-lines">
                     <div class="co-line"><span id="co-base-label">{{ $isAcq ? 'Acquisition' : 'Regular licence' }}</span><strong id="co-base-price">{{ $money($basePrice) }}</strong></div>
                     @unless ($isAcq)

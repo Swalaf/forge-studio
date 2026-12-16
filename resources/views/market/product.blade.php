@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @php
-    $seoPrice = round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2);
+    $seoPrice = round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->currentPriceCents()) / 100, 2);
     $seoImage = \App\Support\Seo::absolute($product->banner?->url());
     $seoDesc = \App\Support\Seo::describe($product->tagline, $product->description);
 @endphp
@@ -23,7 +23,8 @@
         'softwareVersion' => $product->current_version,
         'author' => $product->author ? ['@type' => 'Person', 'name' => $product->author->name] : null,
         'offers' => ['@type' => 'Offer', 'price' => number_format($seoPrice, 2, '.', ''), 'priceCurrency' => 'USD',
-            'availability' => 'https://schema.org/InStock', 'url' => route('market.show', $product)],
+            'availability' => 'https://schema.org/InStock', 'url' => route('market.show', $product)]
+            + ($product->onSale() && $product->sale_ends_at ? ['priceValidUntil' => $product->sale_ends_at->toDateString()] : []),
         'aggregateRating' => (int) $product->rating_count > 0
             ? ['@type' => 'AggregateRating', 'ratingValue' => round((float) $product->rating_avg, 1), 'ratingCount' => (int) $product->rating_count, 'bestRating' => 5, 'worstRating' => 1]
             : null,
@@ -38,7 +39,7 @@
 @endpush
 @push('analytics')
 <script>
-    gtag('event', 'view_item', { currency: 'USD', value: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2) }}, items: [{ item_id: @json($product->slug), item_name: @json($product->title), item_category: @json($product->category?->name), price: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->price_cents) / 100, 2) }} }] });
+    gtag('event', 'view_item', { currency: 'USD', value: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->currentPriceCents()) / 100, 2) }}, items: [{ item_id: @json($product->slug), item_name: @json($product->title), item_category: @json($product->category?->name), price: {{ round(($product->isAcquisition() ? ($product->asking_price_cents ?? $product->price_cents) : $product->currentPriceCents()) / 100, 2) }} }] });
 </script>
 @endpush
 @section('content')
@@ -169,10 +170,14 @@
             </div>
             <div style="display:flex;align-items:baseline;gap:10px;margin:20px 0 4px">
                 <span style="font-size:38px;font-weight:800;letter-spacing:-0.035em">{{ $product->priceFormatted() }}</span>
-                @if ($product->compare_at_price_cents)
-                    <span style="font-size:15px;color:var(--muted-2);text-decoration:line-through">${{ number_format($product->compare_at_price_cents / 100, 0) }}</span>
+                @if ($was = $product->wasPriceCents())
+                    <span class="price-was" style="font-size:16px">{{ \App\Models\Product::money($was) }}</span>
+                @endif
+                @if ($product->onSale())
+                    <span class="sale-badge" style="align-self:center">{{ $product->saleDiscountPct() }}% OFF</span>
                 @endif
             </div>
+            <x-sale-countdown :product="$product" />
             <div style="font-size:12.5px;color:var(--muted)">Regular license · {{ config('support.free_months', 1) }} month free support · lifetime updates</div>
             @if ($product->supportPackages() || $product->offersInstallation())
                 <div style="font-size:12.5px;color:var(--muted);margin-top:4px">
@@ -201,7 +206,7 @@
         @if ($product->affiliate_pct > 0 && ! $product->isAcquisition())
             <div class="card card-pad" style="display:grid;gap:8px">
                 <div style="font-weight:720">Earn {{ $product->affiliate_pct }}% by sharing this script</div>
-                <div style="font-size:13px;color:var(--muted)">That's ${{ number_format($product->price_cents * $product->affiliate_pct / 10000, 2) }} for every regular licence sold through your link.</div>
+                <div style="font-size:13px;color:var(--muted)">That's ${{ number_format($product->currentPriceCents() * $product->affiliate_pct / 10000, 2) }} for every regular licence sold through your link.</div>
                 @auth
                     @if (in_array(auth()->user()->role, ['customer', 'author'], true) && auth()->id() !== $product->author_id)
                         @php $affiliateLink = app(\App\Services\Affiliates\AffiliateService::class)->linkFor(auth()->user(), $product); @endphp

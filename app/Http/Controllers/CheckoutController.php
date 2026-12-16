@@ -83,7 +83,7 @@ class CheckoutController extends Controller
         $priceCents = match ($data['license_type']) {
             'acquisition' => $product->asking_price_cents ?? $product->price_cents,
             'extended' => $product->extended_price_cents,
-            default => $product->price_cents,
+            default => $product->currentPriceCents(),
         };
         $currency = config('services.'.$data['gateway'].'.currency');
         $split = $this->affiliates->split($product, $priceCents, $this->affiliates->referrerFor($request, $product, $request->user()));

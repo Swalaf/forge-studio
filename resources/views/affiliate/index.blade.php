@@ -45,7 +45,7 @@
         <div style="padding:12px 20px;border-bottom:1px solid var(--border-soft);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center">
             <div style="min-width:0">
                 <div style="font-weight:650">{{ $product->title }}</div>
-                <div style="font-size:12.5px;color:var(--muted)">{{ $product->affiliate_pct }}% commission · earn ${{ number_format($product->price_cents * $product->affiliate_pct / 10000, 2) }} per regular sale</div>
+                <div style="font-size:12.5px;color:var(--muted)">{{ $product->affiliate_pct }}% commission · earn ${{ number_format($product->currentPriceCents() * $product->affiliate_pct / 10000, 2) }} per regular sale</div>
                 <code class="mono" id="aff-p-{{ $product->id }}" style="font-size:11.5px;color:var(--muted-2);overflow-wrap:anywhere">{{ $link }}</code>
             </div>
             <button type="button" class="btn btn-outline btn-sm" data-copy="aff-p-{{ $product->id }}">Copy link</button>

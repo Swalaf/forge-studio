@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVersion;
 use App\Services\Affiliates\AffiliateService;
 use App\Support\Nav;
+use App\Support\SaleInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +75,7 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        SaleInput::prepare($request);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
@@ -81,6 +83,8 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
+            'sale_price_cents' => ['nullable', 'integer', 'min:0', 'lt:price_cents'],
+            'sale_ends_at' => ['nullable', 'date', 'after:now'],
             'support_6m_cents' => ['nullable', 'integer', 'min:0'],
             'support_12m_cents' => ['nullable', 'integer', 'min:0'],
             'installation_fee_cents' => ['nullable', 'integer', 'min:0'],
@@ -173,6 +177,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        SaleInput::prepare($request);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
@@ -180,6 +185,8 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
+            'sale_price_cents' => ['nullable', 'integer', 'min:0', 'lt:price_cents'],
+            'sale_ends_at' => ['nullable', 'date', 'after:now'],
             'support_6m_cents' => ['nullable', 'integer', 'min:0'],
             'support_12m_cents' => ['nullable', 'integer', 'min:0'],
             'installation_fee_cents' => ['nullable', 'integer', 'min:0'],

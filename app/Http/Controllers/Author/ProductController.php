@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\Nav;
+use App\Support\SaleInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
+
 
 class ProductController extends Controller
 {
@@ -171,6 +173,8 @@ class ProductController extends Controller
 
     private function validated(Request $request): array
     {
+        SaleInput::prepare($request);
+
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
@@ -178,6 +182,8 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
+            'sale_price_cents' => ['nullable', 'integer', 'min:0', 'lt:price_cents'],
+            'sale_ends_at' => ['nullable', 'date', 'after:now'],
             'support_6m_cents' => ['nullable', 'integer', 'min:0'],
             'support_12m_cents' => ['nullable', 'integer', 'min:0'],
             'installation_fee_cents' => ['nullable', 'integer', 'min:0'],

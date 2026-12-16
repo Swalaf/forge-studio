@@ -40,7 +40,7 @@ class MarketController extends Controller
         $sort = $request->string('sort')->value() ?: 'best_selling';
         match ($sort) {
             'newest' => $query->latest('published_at'),
-            'price_low' => $query->orderBy('price_cents'),
+            'price_low' => $query->orderByRaw(Product::currentPriceSql(), [now()]),
             'top_rated' => $query->orderByDesc('rating_avg'),
             default => $query->orderByDesc('sales_count'),
         };

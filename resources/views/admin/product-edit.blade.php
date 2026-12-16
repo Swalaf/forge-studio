@@ -48,6 +48,7 @@
         <div class="field"><label for="studio-price">Regular price (cents)</label><input id="studio-price" type="number" min="0" name="price_cents" value="{{ old('price_cents', $product->price_cents) }}" required></div>
         <div class="field"><label for="studio-extended">Extended price (cents)</label><input id="studio-extended" type="number" min="0" name="extended_price_cents" value="{{ old('extended_price_cents', $product->extended_price_cents) }}" placeholder="Optional"></div>
     </div>
+    <x-sale-fields :product="$product" />
     <div class="field-row">
         <div class="field"><label for="studio-support6">6 months support (cents)</label><input id="studio-support6" type="number" min="0" name="support_6m_cents" value="{{ old('support_6m_cents', $product->support_6m_cents) }}" placeholder="Optional, e.g. 1500"></div>
         <div class="field"><label for="studio-support12">12 months support (cents)</label><input id="studio-support12" type="number" min="0" name="support_12m_cents" value="{{ old('support_12m_cents', $product->support_12m_cents) }}" placeholder="Optional, e.g. 2500"></div>
