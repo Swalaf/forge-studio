@@ -57,7 +57,7 @@
     @if (! $product->exists || (! $product->published_at && $product->status !== 'in_review'))
         <div class="listing-divider"></div>
         <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">04 / Release file</div><h2>Attach your build</h2><p>A private ZIP is needed before you can submit a version for review.</p></div></div>
-        <div class="listing-upload"><div class="listing-upload-icon" aria-hidden="true">ZIP</div><div class="field"><label for="listing-file">Product ZIP (max 100 MB)</label><input id="listing-file" type="file" name="release_zip" accept=".zip,application/zip"><span class="field-hint">{{ $product->exists ? 'Leave empty to keep the existing draft file.' : 'You can also upload it after saving your draft.' }} Downloads are private and available only to licensed buyers.</span></div></div>
+        <div class="listing-upload"><div class="listing-upload-icon" aria-hidden="true">ZIP</div><div class="field"><label for="listing-file">Product ZIP (max {{ config('uploads.max_zip_mb') }} MB)</label><input id="listing-file" type="file" name="release_zip" accept=".zip,application/zip"><span class="field-hint">{{ $product->exists ? 'Leave empty to keep the existing draft file.' : 'You can also upload it after saving your draft.' }} Downloads are private and available only to licensed buyers.</span></div></div>
     @endif
     <div class="listing-actions"><button type="submit" class="btn btn-dark">{{ $product->exists ? 'Save changes' : 'Create draft' }}</button><a href="{{ route('author.products.index') }}" class="btn btn-ghost">Back to products</a></div>
 </form>
@@ -74,7 +74,7 @@
                 <div class="field"><label for="version-type">Type</label><select id="version-type" name="type"><option value="new" @selected(old('type') === 'new')>New product</option><option value="minor" @selected(old('type') === 'minor')>Minor update</option><option value="patch" @selected(old('type') === 'patch')>Patch</option></select></div>
             </div>
             <div class="field"><label for="version-changelog">Changelog</label><textarea id="version-changelog" name="changelog" rows="3" placeholder="What changed in this release?">{{ old('changelog') }}</textarea></div>
-            <div class="listing-upload"><div class="listing-upload-icon" aria-hidden="true">ZIP</div><div class="field"><label for="version-file">Version ZIP (max 100 MB)</label><input id="version-file" type="file" name="release_zip" accept=".zip,application/zip"><span class="field-hint">Required unless a ZIP for this version is already stored privately.</span></div></div>
+            <div class="listing-upload"><div class="listing-upload-icon" aria-hidden="true">ZIP</div><div class="field"><label for="version-file">Version ZIP (max {{ config('uploads.max_zip_mb') }} MB)</label><input id="version-file" type="file" name="release_zip" accept=".zip,application/zip"><span class="field-hint">Required unless a ZIP for this version is already stored privately.</span></div></div>
             <div class="listing-actions"><button type="submit" class="btn btn-outline">Submit for review</button></div>
         </form>
     @endif

@@ -207,4 +207,23 @@ class AdminStudioProductTest extends TestCase
             'is_studio_original' => true,
         ]);
     }
+
+    public function test_release_zips_up_to_the_configured_limit_are_accepted(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $product = $this->studioProduct($admin);
+
+        $this->actingAs($admin)->get(route('admin.products.edit', $product))->assertSee('(max 250 MB)');
+
+        $this->actingAs($admin)->put(route('admin.products.update', $product), [
+            'title' => $product->title, 'price_cents' => 8900, 'status' => 'draft',
+            'release_zip' => UploadedFile::fake()->create('release.zip', 200 * 1024, 'application/zip'),
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->put(route('admin.products.update', $product), [
+            'title' => $product->title, 'price_cents' => 8900, 'status' => 'draft',
+            'release_zip' => UploadedFile::fake()->create('release.zip', 260 * 1024, 'application/zip'),
+        ])->assertSessionHasErrors('release_zip');
+    }
 }
