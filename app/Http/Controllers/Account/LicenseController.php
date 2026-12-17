@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Models\License;
 use App\Models\LicenseActivation;
+use App\Services\Licensing\LicenseCertificate;
 use App\Services\Licensing\LicenseManager;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -52,6 +54,17 @@ class LicenseController extends Controller
             'dashTitle' => 'Forge Market', 'dashSub' => 'Customer account', 'navGroups' => Nav::account('licenses'),
             'license' => $license,
             'activations' => $license->activations()->latest('activated_at')->take(50)->get(),
+        ]);
+    }
+
+    public function certificate(License $license, LicenseCertificate $certificate): Response
+    {
+        $this->authorize('view', $license);
+
+        return response($certificate->render($license), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$certificate->filename($license).'"',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

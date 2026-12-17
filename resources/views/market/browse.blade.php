@@ -67,7 +67,7 @@
                             <div style="text-align:right;flex-shrink:0">
                                 @if ($product->onSale())<div><span class="sale-badge">-{{ $product->saleDiscountPct() }}%</span> <span class="price-was" style="font-size:13px">{{ $product->regularPriceFormatted() }}</span></div>@endif
                                 <div style="font-size:20px;font-weight:800">{{ $product->priceFormatted() }}</div>
-                                @if ($product->onSale() && $product->sale_ends_at)<div style="margin:4px 0"><x-sale-countdown :product="$product" compact /></div>@endif
+                                @if ($product->onSale() && $product->priceEndsAt())<div style="margin:4px 0"><x-sale-countdown :product="$product" compact /></div>@endif
                                 <div style="font-size:12.5px;color:var(--muted)">★ {{ number_format($product->rating_avg, 1) }} · {{ $product->sales_count }} sales</div>
                             </div>
                         </a>

@@ -1,16 +1,20 @@
 @props(['product', 'compact' => false])
-@if ($product->onSale() && $product->sale_ends_at)
-    @php $left = max(0, now()->diffInSeconds($product->sale_ends_at, false)); @endphp
+@if ($product->onSale() && ($endsAt = $product->priceEndsAt()))
+    @php
+        $left = max(0, (int) now()->diffInSeconds($endsAt, false));
+        $next = $product->nextPriceCents();
+        $phaseLabel = $product->pricePhase() === 'anchor' ? 'Lowest price' : 'Sale price';
+    @endphp
     @if ($compact)
-        <span class="sale-countdown-mini" data-countdown="{{ $product->sale_ends_at->toIso8601String() }}" data-countdown-format="short">
+        <span class="sale-countdown-mini" data-countdown="{{ $endsAt->toIso8601String() }}" data-countdown-format="short">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
             <span data-countdown-text>Ends in {{ $left >= 86400 ? intdiv($left, 86400).'d '.intdiv($left % 86400, 3600).'h' : intdiv($left, 3600).'h '.intdiv($left % 3600, 60).'m' }}</span>
         </span>
     @else
-        <div class="sale-countdown" data-countdown="{{ $product->sale_ends_at->toIso8601String() }}" data-countdown-reload>
+        <div class="sale-countdown" data-countdown="{{ $endsAt->toIso8601String() }}" data-countdown-reload>
             <div class="sale-countdown-label">
                 <span class="sale-countdown-dot"></span>
-                Sale ends in
+                {{ $phaseLabel }} ends in
             </div>
             <div class="sale-countdown-units" role="timer" aria-live="off">
                 @foreach (['d' => 'Days', 'h' => 'Hours', 'm' => 'Mins', 's' => 'Secs'] as $unit => $label)
@@ -18,6 +22,9 @@
                     <div class="sale-countdown-unit"><strong data-unit="{{ $unit }}">{{ str_pad((string) $val, 2, '0', STR_PAD_LEFT) }}</strong><span>{{ $label }}</span></div>
                 @endforeach
             </div>
+            @if ($next !== null)
+                <div class="sale-countdown-next">Then {{ \App\Models\Product::money($next) }}{{ $next === (int) $product->price_cents ? ' (regular price)' : '' }}</div>
+            @endif
         </div>
     @endif
 

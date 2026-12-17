@@ -17,7 +17,7 @@ class Product extends Model
 {
     protected $fillable = [
         'author_id', 'category_id', 'title', 'slug', 'tagline', 'description',
-        'price_cents', 'compare_at_price_cents', 'sale_price_cents', 'sale_ends_at', 'extended_price_cents', 'affiliate_pct',
+        'price_cents', 'compare_at_price_cents', 'promo_starts_at', 'anchor_price_cents', 'anchor_ends_at', 'sale_price_cents', 'sale_ends_at', 'extended_price_cents', 'affiliate_pct',
         'support_6m_cents', 'support_12m_cents', 'installation_fee_cents',
         'listing_type', 'acquisition_sale_type', 'acquisition_status', 'asking_price_cents',
         'reserve_price_cents', 'minimum_offer_cents', 'auction_starts_at', 'auction_ends_at',
@@ -37,6 +37,8 @@ class Product extends Model
     {
         return [
             'sale_ends_at' => 'datetime',
+            'promo_starts_at' => 'datetime',
+            'anchor_ends_at' => 'datetime',
             'tech_stack' => 'array',
             'requirements' => 'array',
             'transfer_assets' => 'array',
@@ -228,21 +230,69 @@ class Product extends Model
     }
 
     /**
-     * A sale is running when a sale price below the regular price is set and
-     * its end time (if any) has not passed. When it ends the regular price
-     * comes back on its own.
+     * Timed pricing runs in up to two stages before the regular price:
+     *   1. anchor price (the cheapest) until anchor_ends_at,
+     *   2. sale price until sale_ends_at,
+     *   3. regular price for good, until the seller sets a new countdown.
+     * Nothing runs before promo_starts_at (when set). A stage without an end
+     * time lasts until the seller removes it.
      */
-    public function onSale(): bool
+    public function pricePhase(): ?string
     {
-        return $this->sale_price_cents !== null
-            && (int) $this->sale_price_cents < (int) $this->price_cents
+        if ($this->promo_starts_at && $this->promo_starts_at->isFuture()) {
+            return null;
+        }
+
+        $regular = (int) $this->price_cents;
+        $anchorRunning = $this->anchor_price_cents !== null
+            && (int) $this->anchor_price_cents < $regular
+            && ($this->anchor_ends_at === null || $this->anchor_ends_at->isFuture());
+        if ($anchorRunning) {
+            return 'anchor';
+        }
+
+        $saleRunning = $this->sale_price_cents !== null
+            && (int) $this->sale_price_cents < $regular
             && ($this->sale_ends_at === null || $this->sale_ends_at->isFuture());
+
+        return $saleRunning ? 'sale' : null;
     }
 
-    /** What a regular licence costs right now (sale price while a sale runs). */
+    public function onSale(): bool
+    {
+        return $this->pricePhase() !== null;
+    }
+
+    /** When the current price ends (the countdown target), if it ends. */
+    public function priceEndsAt(): ?\Illuminate\Support\Carbon
+    {
+        return match ($this->pricePhase()) {
+            'anchor' => $this->anchor_ends_at,
+            'sale' => $this->sale_ends_at,
+            default => null,
+        };
+    }
+
+    /** The price that follows when the countdown ends. */
+    public function nextPriceCents(): ?int
+    {
+        return match ($this->pricePhase()) {
+            'anchor' => $this->sale_price_cents !== null && (int) $this->sale_price_cents < (int) $this->price_cents
+                && ($this->sale_ends_at === null || $this->sale_ends_at->gt($this->anchor_ends_at ?? now()))
+                ? (int) $this->sale_price_cents : (int) $this->price_cents,
+            'sale' => (int) $this->price_cents,
+            default => null,
+        };
+    }
+
+    /** What a regular licence costs right now. */
     public function currentPriceCents(): int
     {
-        return $this->onSale() ? (int) $this->sale_price_cents : (int) $this->price_cents;
+        return match ($this->pricePhase()) {
+            'anchor' => (int) $this->anchor_price_cents,
+            'sale' => (int) $this->sale_price_cents,
+            default => (int) $this->price_cents,
+        };
     }
 
     public function saleDiscountPct(): int
@@ -251,7 +301,7 @@ class Product extends Model
             return 0;
         }
 
-        return (int) round(100 - ((int) $this->sale_price_cents * 100 / (int) $this->price_cents));
+        return (int) round(100 - ($this->currentPriceCents() * 100 / (int) $this->price_cents));
     }
 
     /** Price before the sale, shown struck through (or the old compare-at price). */
@@ -279,10 +329,23 @@ class Product extends Model
         return self::money((int) $this->price_cents);
     }
 
-    /** SQL expression for the current price, for sorting by price. */
-    public static function currentPriceSql(): string
+    /**
+     * SQL for the current price (anchor, sale or regular) and its bindings,
+     * for sorting by price.
+     *
+     * @return array{0: string, 1: array<int, mixed>}
+     */
+    public static function currentPriceSql(): array
     {
-        return 'CASE WHEN sale_price_cents IS NOT NULL AND sale_price_cents < price_cents AND (sale_ends_at IS NULL OR sale_ends_at > ?) THEN sale_price_cents ELSE price_cents END';
+        $now = now();
+        $started = '(promo_starts_at IS NULL OR promo_starts_at <= ?)';
+        $anchor = "anchor_price_cents IS NOT NULL AND anchor_price_cents < price_cents AND (anchor_ends_at IS NULL OR anchor_ends_at > ?)";
+        $sale = "sale_price_cents IS NOT NULL AND sale_price_cents < price_cents AND (sale_ends_at IS NULL OR sale_ends_at > ?)";
+
+        return [
+            "CASE WHEN {$started} AND {$anchor} THEN anchor_price_cents WHEN {$started} AND {$sale} THEN sale_price_cents ELSE price_cents END",
+            [$now, $now, $now, $now],
+        ];
     }
 
     public function askingPriceFormatted(): string

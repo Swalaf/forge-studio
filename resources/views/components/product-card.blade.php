@@ -18,7 +18,7 @@
                 @if ($product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $product->regularPriceFormatted() }}</span>@endif{{ $product->priceFormatted() }}
             </span>
         </div>
-        @if ($product->onSale() && $product->sale_ends_at)
+        @if ($product->onSale() && $product->priceEndsAt())
             <div style="margin-top:8px"><x-sale-countdown :product="$product" compact /></div>
         @endif
     </div>

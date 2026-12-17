@@ -4,6 +4,7 @@
 <x-page-head eyebrow="Licenses" :title="$license->product->title" subtitle="Activate this key from your installation's licence screen.">
     <x-slot:actions>
         <x-pill :tone="$license->stateTone()">{{ $license->stateLabel() }}</x-pill>
+        <a href="{{ route('account.licenses.certificate', $license) }}" class="btn btn-dark">Download licence (PDF)</a>
         <a href="{{ route('account.licenses.index') }}" class="btn btn-outline">All licences</a>
     </x-slot:actions>
 </x-page-head>

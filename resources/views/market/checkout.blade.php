@@ -289,7 +289,7 @@
                     </div>
                 </div>
 
-                @if ($product->onSale() && $product->sale_ends_at && ! $isAcq)
+                @if ($product->onSale() && $product->priceEndsAt() && ! $isAcq)
                     <div style="padding:12px 20px 0"><x-sale-countdown :product="$product" compact /></div>
                 @endif
                 <div class="co-lines" id="co-lines">
