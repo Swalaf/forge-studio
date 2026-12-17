@@ -73,7 +73,7 @@
     @if (! $product->exists || $product->is_studio_original)
         <div class="listing-divider"></div>
         <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">04 / Release file</div><h2>Attach the build</h2><p>The private ZIP must exist before this product can go live.</p></div></div>
-        <div class="listing-upload"><div class="listing-upload-icon" aria-hidden="true">ZIP</div><div class="field"><label for="studio-release">Private release ZIP (max 100 MB)</label><input id="studio-release" type="file" name="release_zip" accept=".zip,application/zip"><span class="field-hint">{{ $product->exists ? 'Current version: '.$product->current_version.'. Leave empty to keep the existing file.' : 'Initial version: 1.0.0. You can also upload after creating the draft.' }} Never place paid software in public storage.</span></div></div>
+        <div class="listing-upload"><div class="listing-upload-icon" aria-hidden="true">ZIP</div><div class="field"><label for="studio-release">Private release ZIP (max {{ config('uploads.max_zip_mb') }} MB)</label><input id="studio-release" type="file" name="release_zip" accept=".zip,application/zip"><span class="field-hint">{{ $product->exists ? 'Current version: '.$product->current_version.'. Leave empty to keep the existing file.' : 'Initial version: 1.0.0. You can also upload after creating the draft.' }} Never place paid software in public storage.</span></div></div>
     @endif
 
     <div class="listing-divider"></div>
@@ -104,7 +104,7 @@
                     <div class="field"><label for="new-version-type">Type</label><select id="new-version-type" name="type"><option value="minor" @selected(old('type') === 'minor')>Minor update</option><option value="patch" @selected(old('type') === 'patch')>Patch / fix</option><option value="new" @selected(old('type') === 'new')>New product</option></select></div>
                 </div>
                 <div class="field"><label for="new-version-changelog">Changelog</label><textarea id="new-version-changelog" name="changelog" rows="4" placeholder="What changed in this release?">{{ old('changelog') }}</textarea></div>
-                <div class="field"><label for="new-version-zip">Release ZIP (max 100 MB)</label><input id="new-version-zip" type="file" name="release_zip" accept=".zip,application/zip" required></div>
+                <div class="field"><label for="new-version-zip">Release ZIP (max {{ config('uploads.max_zip_mb') }} MB)</label><input id="new-version-zip" type="file" name="release_zip" accept=".zip,application/zip" required></div>
                 <div class="listing-actions"><button type="submit" class="btn btn-dark">Publish version</button></div>
             </form>
             <div class="listing-divider"></div>

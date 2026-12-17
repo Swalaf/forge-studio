@@ -141,7 +141,7 @@ class ProductController extends Controller
             'version' => ['required', 'string', 'max:20', 'regex:/\A\d+\.\d+\.\d+\z/'],
             'type' => ['required', 'in:new,minor,patch'],
             'changelog' => ['nullable', 'string'],
-            'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
+            'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:'.(config('uploads.max_zip_mb') * 1024)],
         ]);
 
         if ($product->status === 'in_review' || $product->versions()->where('status', 'pending')->exists()) {
@@ -192,7 +192,7 @@ class ProductController extends Controller
             'demo_url' => ['nullable', 'url', 'max:255'],
             'documentation_url' => ['nullable', 'url', 'max:255'],
             'demo_credentials' => ['nullable', 'string', 'max:2000'],
-            'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:102400'],
+            'release_zip' => ['nullable', 'file', 'mimes:zip', 'max:'.(config('uploads.max_zip_mb') * 1024)],
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
         ], [
             'affiliate_pct.max' => 'The affiliate rate is paid from your share, so it cannot be more than your :max% share.',
