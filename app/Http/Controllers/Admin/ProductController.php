@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVersion;
 use App\Services\Affiliates\AffiliateService;
@@ -128,6 +129,10 @@ class ProductController extends Controller
             'dashTitle' => 'Forge Admin', 'dashSub' => 'Owner console', 'navGroups' => Nav::admin('products'),
             'product' => $product, 'categories' => Category::orderBy('name')->get(),
             'versions' => $product->versions()->latest('id')->get(),
+            'paidSalesCount' => OrderItem::where('product_id', $product->id)
+                ->where(fn ($q) => $q->whereNull('kind')->orWhere('kind', 'product'))
+                ->whereHas('order', fn ($q) => $q->where('status', 'paid'))
+                ->count(),
         ]);
     }
 
@@ -198,8 +203,13 @@ class ProductController extends Controller
             'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=400,min_height=225,max_width=6000,max_height=6000'],
             'status' => ['required', 'in:draft,in_review,changes_requested,rejected,scheduled,live,hidden'],
             'is_featured' => ['sometimes', 'boolean'],
+            'sales_count' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10000000'],
         ]);
         unset($data['release_zip'], $data['banner_image']);
+        $previousSales = (int) $product->sales_count;
+        if (($data['sales_count'] ?? null) === null) {
+            unset($data['sales_count']);
+        }
         if (($data['affiliate_pct'] ?? null) === null) {
             unset($data['affiliate_pct']);
         }
@@ -223,12 +233,15 @@ class ProductController extends Controller
             $data['published_at'] = $product->published_at ?? now();
         }
 
-        $previousBanner = DB::transaction(function () use ($request, $product, $data): ?string {
+        $previousBanner = DB::transaction(function () use ($request, $product, $data, $previousSales): ?string {
             $product->update($data);
             $this->storeRelease($request, $product);
             $previousBanner = $request->hasFile('banner_image')
                 ? $product->replaceBanner($request->file('banner_image')) : null;
             AuditLog::record('product.updated', $product);
+            if (array_key_exists('sales_count', $data) && (int) $data['sales_count'] !== $previousSales) {
+                AuditLog::record('product.sales_count_changed', $product, ['from' => $previousSales, 'to' => (int) $data['sales_count']]);
+            }
 
             return $previousBanner;
         });

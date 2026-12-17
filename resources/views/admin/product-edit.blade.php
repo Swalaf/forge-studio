@@ -49,6 +49,13 @@
         <div class="field"><label for="studio-extended">Extended price (cents)</label><input id="studio-extended" type="number" min="0" name="extended_price_cents" value="{{ old('extended_price_cents', $product->extended_price_cents) }}" placeholder="Optional"></div>
     </div>
     <x-sale-fields :product="$product" />
+    @if ($product->exists)
+    <div class="field">
+        <label for="studio-sales-count">Sales count shown to buyers</label>
+        <input id="studio-sales-count" type="number" min="0" name="sales_count" value="{{ old('sales_count', $product->sales_count) }}" style="max-width:220px">
+        <span class="field-hint">Shown on the product page and cards (e.g. "37 sales") and used for "Best selling". Paid orders on SwiftForge: <strong>{{ number_format($paidSalesCount) }}</strong>. Use this to add genuine sales made elsewhere, such as direct or WhatsApp sales. New SwiftForge sales still add 1 automatically. Changes are recorded in the audit log.</span>
+    </div>
+    @endif
     <div class="field-row">
         <div class="field"><label for="studio-support6">6 months support (cents)</label><input id="studio-support6" type="number" min="0" name="support_6m_cents" value="{{ old('support_6m_cents', $product->support_6m_cents) }}" placeholder="Optional, e.g. 1500"></div>
         <div class="field"><label for="studio-support12">12 months support (cents)</label><input id="studio-support12" type="number" min="0" name="support_12m_cents" value="{{ old('support_12m_cents', $product->support_12m_cents) }}" placeholder="Optional, e.g. 2500"></div>
