@@ -77,6 +77,7 @@ class ProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         SaleInput::prepare($request);
+        $saleData = $request->validate(SaleInput::rules($request), SaleInput::messages());
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
@@ -84,8 +85,6 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
-            'sale_price_cents' => ['nullable', 'integer', 'min:0', 'lt:price_cents'],
-            'sale_ends_at' => ['nullable', 'date', 'after:now'],
             'support_6m_cents' => ['nullable', 'integer', 'min:0'],
             'support_12m_cents' => ['nullable', 'integer', 'min:0'],
             'installation_fee_cents' => ['nullable', 'integer', 'min:0'],
@@ -98,6 +97,7 @@ class ProductController extends Controller
             'is_featured' => ['sometimes', 'boolean'],
         ]);
         unset($data['release_zip'], $data['banner_image']);
+        $data += $saleData;
         $data['is_featured'] = $request->boolean('is_featured');
         $data['affiliate_pct'] ??= (int) config('affiliates.default_pct', 20);
 
@@ -183,6 +183,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         SaleInput::prepare($request);
+        $saleData = $request->validate(SaleInput::rules($request), SaleInput::messages());
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
@@ -190,8 +191,6 @@ class ProductController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
-            'sale_price_cents' => ['nullable', 'integer', 'min:0', 'lt:price_cents'],
-            'sale_ends_at' => ['nullable', 'date', 'after:now'],
             'support_6m_cents' => ['nullable', 'integer', 'min:0'],
             'support_12m_cents' => ['nullable', 'integer', 'min:0'],
             'installation_fee_cents' => ['nullable', 'integer', 'min:0'],
@@ -206,6 +205,7 @@ class ProductController extends Controller
             'sales_count' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10000000'],
         ]);
         unset($data['release_zip'], $data['banner_image']);
+        $data += $saleData;
         $previousSales = (int) $product->sales_count;
         if (($data['sales_count'] ?? null) === null) {
             unset($data['sales_count']);

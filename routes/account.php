@@ -30,6 +30,7 @@ Route::prefix('account')->name('account.')->middleware(['auth', 'role:customer']
 
     Route::get('/licenses', [LicenseController::class, 'index'])->name('licenses.index');
     Route::get('/licenses/{license}', [LicenseController::class, 'show'])->name('licenses.show');
+    Route::get('/licenses/{license}/certificate.pdf', [LicenseController::class, 'certificate'])->name('licenses.certificate');
     Route::post('/licenses/{license}/renew', [CheckoutController::class, 'renewSupport'])->name('licenses.renew');
 
     Route::get('/installations', [InstallationController::class, 'index'])->name('installations.index');

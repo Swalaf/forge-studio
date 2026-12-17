@@ -96,7 +96,7 @@ class ProductSaleTest extends TestCase
         $product = Product::create(['author_id' => $author->id, 'title' => 'MiniMail', 'slug' => 'minimail', 'price_cents' => 2000, 'status' => 'live']);
         $local = now('Africa/Lagos')->addDays(3)->setTime(18, 0);
 
-        $this->actingAs($author)->get(route('author.products.edit', $product))->assertOk()->assertSee('Discount &amp; countdown', false);
+        $this->actingAs($author)->get(route('author.products.edit', $product))->assertOk()->assertSee('Countdown pricing');
 
         $this->actingAs($author)->put(route('author.products.update', $product), [
             'title' => 'MiniMail', 'price_cents' => 2000,

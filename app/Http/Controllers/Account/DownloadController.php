@@ -26,6 +26,7 @@ class DownloadController extends Controller
                 'b' => 'v'.$license->product->current_version, 'c' => str($license->license_type)->headline(),
                 'status' => $available ? 'Available' : 'Unavailable', 'tone' => $available ? 'ok' : 'wait',
                 'primary' => $available ? ['label' => 'Download', 'url' => route('account.downloads.download', $license)] : null,
+                'secondary' => ['label' => 'Licence PDF', 'url' => route('account.licenses.certificate', $license)],
             ];
         });
 

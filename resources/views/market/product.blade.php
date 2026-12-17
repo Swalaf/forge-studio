@@ -24,7 +24,7 @@
         'author' => $product->author ? ['@type' => 'Person', 'name' => $product->author->name] : null,
         'offers' => ['@type' => 'Offer', 'price' => number_format($seoPrice, 2, '.', ''), 'priceCurrency' => 'USD',
             'availability' => 'https://schema.org/InStock', 'url' => route('market.show', $product)]
-            + ($product->onSale() && $product->sale_ends_at ? ['priceValidUntil' => $product->sale_ends_at->toDateString()] : []),
+            + ($product->priceEndsAt() ? ['priceValidUntil' => $product->priceEndsAt()->toDateString()] : []),
         'aggregateRating' => (int) $product->rating_count > 0
             ? ['@type' => 'AggregateRating', 'ratingValue' => round((float) $product->rating_avg, 1), 'ratingCount' => (int) $product->rating_count, 'bestRating' => 5, 'worstRating' => 1]
             : null,

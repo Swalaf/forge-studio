@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReviewQueueController;
 use App\Http\Controllers\Admin\ServiceRequestController;
+use App\Http\Controllers\Admin\PricingCountdownController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -104,6 +105,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 
     Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
 
+    Route::get('/pricing-countdown', [PricingCountdownController::class, 'edit'])->name('pricing.edit');
+    Route::post('/pricing-countdown', [PricingCountdownController::class, 'apply'])->name('pricing.apply');
+    Route::post('/pricing-countdown/clear', [PricingCountdownController::class, 'clear'])->name('pricing.clear');
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
 });

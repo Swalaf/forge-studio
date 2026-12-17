@@ -174,16 +174,15 @@ class ProductController extends Controller
     private function validated(Request $request): array
     {
         SaleInput::prepare($request);
+        $saleData = $request->validate(SaleInput::rules($request), SaleInput::messages());
 
-        return $request->validate([
+        return $saleData + $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'price_cents' => ['required', 'integer', 'min:0'],
             'extended_price_cents' => ['nullable', 'integer', 'min:0'],
-            'sale_price_cents' => ['nullable', 'integer', 'min:0', 'lt:price_cents'],
-            'sale_ends_at' => ['nullable', 'date', 'after:now'],
             'support_6m_cents' => ['nullable', 'integer', 'min:0'],
             'support_12m_cents' => ['nullable', 'integer', 'min:0'],
             'installation_fee_cents' => ['nullable', 'integer', 'min:0'],
