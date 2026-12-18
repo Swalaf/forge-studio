@@ -9,4 +9,8 @@
     <div class="field"><label>Country</label><input type="text" name="country" value="{{ old('country', auth()->user()->country) }}"></div>
     <button type="submit" class="btn btn-dark" style="justify-self:start">Save changes</button>
 </form>
+<div class="card card-pad" style="max-width:520px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div><div style="font-weight:700">Email &amp; password</div><div class="field-hint" style="margin:2px 0 0">Signed in as {{ auth()->user()->email }}</div></div>
+    <a href="{{ route('security.edit') }}" class="btn btn-outline">Change email or password</a>
+</div>
 @endsection
