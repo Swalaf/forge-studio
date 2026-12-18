@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DeveloperDocsController;
 use App\Http\Controllers\MarketController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceRequestController;
@@ -34,6 +35,13 @@ Route::post('/hire-us', [ServiceRequestController::class, 'store'])->name('hire-
 Route::post('/market/{product:slug}/reviews', [ReviewController::class, 'store'])
     ->middleware(['auth', 'role:customer'])
     ->name('reviews.store');
+
+// Any signed-in user can change their sign-in email and password.
+Route::middleware('auth')->group(function () {
+    Route::get('/login-security', [SecurityController::class, 'edit'])->name('security.edit');
+    Route::put('/login-security/email', [SecurityController::class, 'updateEmail'])->middleware('throttle:6,1')->name('security.email');
+    Route::put('/login-security/password', [SecurityController::class, 'updatePassword'])->middleware('throttle:6,1')->name('security.password');
+});
 
 // Any signed-in user can open checkout; admins and developers get a clear "use a customer account" page.
 Route::middleware('auth')->group(function () {

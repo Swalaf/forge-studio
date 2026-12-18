@@ -63,6 +63,7 @@ class Nav
                     self::item('content', 'Content', 'admin.content.edit', '▧', $active),
                     self::item('audit', 'Audit log', 'admin.audit.index', '≡', $active),
                     self::item('settings', 'Settings', 'admin.settings.edit', '⚙', $active),
+                    self::item('security', 'Login & security', 'security.edit', '⚿', $active),
                 ],
             ],
         ];
@@ -94,6 +95,7 @@ class Nav
             self::item('support', 'Buyer support', 'author.support.index', '✉', $active, $ticketCount ?: null),
             self::item('analytics', 'Analytics', 'author.analytics.index', '▥', $active),
             self::item('settings', 'Settings', 'author.settings.edit', '⚙', $active),
+            self::item('security', 'Login & security', 'security.edit', '⚿', $active),
             self::item('licensing', 'Licensing guide', 'developers.licensing', '⚿', $active),
         ];
 
@@ -126,6 +128,7 @@ class Nav
             self::item('installations', 'Installations', 'account.installations.index', '⚙', $active),
             self::item('affiliate', 'Affiliate', 'account.affiliate.index', '%', $active),
             self::item('settings', 'Settings', 'account.settings.edit', '⚙', $active),
+            self::item('security', 'Login & security', 'security.edit', '⚿', $active),
         ];
 
         return [['group' => null, 'items' => $items]];
