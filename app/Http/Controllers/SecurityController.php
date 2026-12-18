@@ -91,13 +91,19 @@ class SecurityController extends Controller
         return back()->with('status', 'Password changed. Other devices have been signed out.');
     }
 
-    /** A mail problem must not undo or hide a change that already happened. */
+    /**
+     * Send the email after the response has gone back to the browser, so the
+     * user never waits on the mail server. A mail problem must not undo or
+     * hide a change that already happened.
+     */
     private function notify(callable $send): void
     {
-        try {
-            $send();
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        app()->terminating(function () use ($send) {
+            try {
+                $send();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 }
