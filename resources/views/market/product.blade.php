@@ -6,6 +6,7 @@
 @endphp
 @section('title', $product->title.($product->tagline ? ' — '.\Illuminate\Support\Str::limit($product->tagline, 60, '') : ''))
 @section('meta_description', $seoDesc)
+@section('whatsapp_topic', $product->title)
 @section('canonical', route('market.show', $product))
 @section('og_type', 'product')
 @if ($seoImage) @section('og_image', $seoImage) @endif

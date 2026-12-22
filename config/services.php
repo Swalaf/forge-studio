@@ -65,10 +65,10 @@ return [
         'base_url' => env('BACHS_BASE_URL'),              // optional; chosen from the key prefix
     ],
 
-    // Floating "Hire me" WhatsApp button on the public storefront.
-    // Digits only, international format without "+" (as wa.me expects).
+    // Floating WhatsApp enquiry button on the public storefront. Admin →
+    // Settings overrides this. International format (234…) or a local 0… number.
     'whatsapp' => [
-        'number' => env('WHATSAPP_NUMBER', '2347011401387'),
+        'number' => env('WHATSAPP_NUMBER', '2349017317245'),
     ],
 
 ];

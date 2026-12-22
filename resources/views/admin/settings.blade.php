@@ -8,6 +8,9 @@
         <div class="field">
             <label>{{ $label }}</label>
             <input type="text" name="{{ $key }}" value="{{ old($key, $values[$key]) }}" @if ($key === 'google_analytics_id') placeholder="G-XXXXXXXXXX" @elseif ($key === 'google_site_verification') placeholder="Paste the HTML tag or just the code" @endif>
+            @if ($key === 'whatsapp_number')
+                <div class="field-hint">Shown as the green chat button at the bottom right of the store. 0901… numbers are turned into 234901… automatically. Leave empty to use the default.</div>
+            @endif
             @if ($key === 'site_name')
                 <div class="field-hint">Used in page titles, link previews and Google results (e.g. SwiftForge).</div>
             @endif
