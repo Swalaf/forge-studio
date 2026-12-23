@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -159,6 +160,50 @@ class BachsGatewayTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'customer']))->get(route('checkout.create', $this->product()))
             ->assertOk()->assertSee('value="bachs"', false)->assertSee('crypto');
+    }
+
+    public function test_payment_webhooks_are_accepted_with_the_csrf_check_switched_on(): void
+    {
+        $this->buy($this->product());
+        auth()->logout();
+
+        // The real CSRF middleware skips itself in tests; this copy does not, like production.
+        $this->app->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        });
+
+        $this->sessionStatus = 'completed';
+
+        $this->webhook(['type' => 'collection.succeeded', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
+        $this->assertSame('paid', Order::sole()->fresh()->status);
+
+        foreach (['webhooks.stripe', 'webhooks.paystack'] as $name) {
+            $this->assertNotSame(419, $this->call('POST', route($name), [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}')->getStatusCode(), $name);
+        }
+
+        // Ordinary forms are still protected.
+        $this->post(route('login'), ['email' => 'a@b.test', 'password' => 'x'])->assertStatus(419);
+    }
+
+    public function test_reconcile_command_fulfils_orders_paid_while_webhooks_were_missed(): void
+    {
+        $this->buy($this->product());
+        $order = Order::sole();
+
+        $this->artisan('orders:reconcile-bachs')->expectsOutputToContain('0 fulfilled')->assertSuccessful();
+        $this->assertSame('pending', $order->fresh()->status);
+
+        $this->sessionStatus = 'completed';
+        $this->artisan('orders:reconcile-bachs')->expectsOutputToContain('1 fulfilled')->assertSuccessful();
+        $this->assertSame('paid', $order->fresh()->status);
+        $this->assertSame(1, License::count());
+
+        $this->artisan('orders:reconcile-bachs')->expectsOutputToContain('Checked 0 unpaid')->assertSuccessful();
+        $this->assertSame(1, License::count());
     }
 
     /**
