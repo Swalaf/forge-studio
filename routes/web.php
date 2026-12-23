@@ -14,7 +14,7 @@ use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [MarketController::class, 'home'])->name('home');
@@ -56,9 +56,9 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
 Route::get('/checkout/{order}/success', [CheckoutController::class, 'success'])->middleware('auth')->name('checkout.success');
 
 // Gateways call these directly — no CSRF, verified by signature instead.
-Route::post('/webhooks/stripe', StripeWebhookController::class)->withoutMiddleware(VerifyCsrfToken::class)->name('webhooks.stripe');
-Route::post('/webhooks/paystack', PaystackWebhookController::class)->withoutMiddleware(VerifyCsrfToken::class)->name('webhooks.paystack');
-Route::post('/webhooks/bachs', BachsWebhookController::class)->withoutMiddleware(VerifyCsrfToken::class)->name('webhooks.bachs');
+Route::post('/webhooks/stripe', StripeWebhookController::class)->withoutMiddleware(PreventRequestForgery::class)->name('webhooks.stripe');
+Route::post('/webhooks/paystack', PaystackWebhookController::class)->withoutMiddleware(PreventRequestForgery::class)->name('webhooks.paystack');
+Route::post('/webhooks/bachs', BachsWebhookController::class)->withoutMiddleware(PreventRequestForgery::class)->name('webhooks.bachs');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

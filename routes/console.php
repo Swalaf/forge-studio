@@ -9,3 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('android-builds:prune')->daily()->withoutOverlapping();
+
+// Catches Bachs payments whose webhook never arrived.
+Schedule::command('orders:reconcile-bachs --days=3')->everyFifteenMinutes()->withoutOverlapping();

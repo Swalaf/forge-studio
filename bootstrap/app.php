@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
         ]);
         $middleware->web(append: [CaptureAffiliateReferral::class]);
+        // Payment providers post here server-to-server with no CSRF token;
+        // each controller verifies the provider's signature instead.
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
