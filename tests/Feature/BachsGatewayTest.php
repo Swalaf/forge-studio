@@ -164,6 +164,9 @@ class BachsGatewayTest extends TestCase
 
     public function test_payment_webhooks_are_accepted_with_the_csrf_check_switched_on(): void
     {
+        $this->buy($this->product());
+        auth()->logout();
+
         // The real CSRF middleware skips itself in tests; this copy does not, like production.
         $this->app->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
         {
@@ -173,8 +176,6 @@ class BachsGatewayTest extends TestCase
             }
         });
 
-        $this->buy($this->product());
-        auth()->logout();
         $this->sessionStatus = 'completed';
 
         $this->webhook(['type' => 'collection.succeeded', 'data' => ['checkout_id' => 'chk_test123']])->assertOk();
