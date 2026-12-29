@@ -32,9 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: TrackVisit::class);
         // Set by the cookie banner in the browser, so it arrives unencrypted.
         $middleware->encryptCookies(except: [TrafficSource::CONSENT_COOKIE]);
+        // Unsubscribe links are signed, and mail apps post to them directly.
         // Payment providers post here server-to-server with no CSRF token;
         // each controller verifies the provider's signature instead.
-        $middleware->validateCsrfTokens(except: ['webhooks/*']);
+        $middleware->validateCsrfTokens(except: ['webhooks/*', 'unsubscribe']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ServiceRequest;
+use App\Services\Leads\LeadRecorder;
 use App\Support\TrafficSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class ServiceRequestController extends Controller
         return view('market.hire-us');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, LeadRecorder $leads): RedirectResponse
     {
         $data = $request->validate([
             'project_type' => ['required', 'in:customization,installation,custom_build'],
@@ -26,7 +27,7 @@ class ServiceRequestController extends Controller
             'contact_email' => [Rule::requiredIf(auth()->guest()), 'nullable', 'email', 'max:255'],
         ]);
 
-        ServiceRequest::create([
+        $serviceRequest = ServiceRequest::create([
             'customer_id' => auth()->id(),
             'contact_name' => auth()->user()->name ?? $data['contact_name'] ?? null,
             'contact_email' => auth()->user()->email ?? $data['contact_email'] ?? null,
@@ -34,6 +35,8 @@ class ServiceRequestController extends Controller
             'budget_range' => $data['budget_range'] ?? null,
             'message' => $data['message'],
         ] + TrafficSource::attributes($request));
+
+        $leads->recordSafely($serviceRequest->contact_email, 'enquiry', $serviceRequest->contact_name, $request->user(), TrafficSource::attributes($request));
 
         return back()->with('ga_event', ['generate_lead', ['lead_type' => $data['project_type']]])->with('status', 'Thanks — the studio will send a quote within 24 hours.');
     }

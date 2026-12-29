@@ -16,3 +16,6 @@ Schedule::command('orders:reconcile-bachs --days=3')->everyFifteenMinutes()->wit
 
 // Visit statistics are kept for 400 days.
 Schedule::command('model:prune', ['--model' => [Visit::class]])->daily()->withoutOverlapping();
+
+// Sends nothing until an email is switched on in Admin → Email marketing.
+Schedule::command('emails:send-due')->everyFifteenMinutes()->withoutOverlapping();

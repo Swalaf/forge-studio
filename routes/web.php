@@ -12,6 +12,7 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
@@ -32,6 +33,13 @@ Route::get('/acquisitions/{product:slug}', [AcquisitionController::class, 'show'
 
 Route::get('/developers/licensing', [DeveloperDocsController::class, 'licensing'])->name('developers.licensing');
 Route::get('/developers/licensing/client/download', [DeveloperDocsController::class, 'client'])->name('developers.licensing.client');
+
+Route::post('/subscribe', [SubscriptionController::class, 'store'])->middleware('throttle:5,1')->name('subscribe.store');
+Route::middleware('signed')->group(function () {
+    Route::get('/subscribe/confirm/{lead}', [SubscriptionController::class, 'confirm'])->name('subscribe.confirm');
+    Route::get('/unsubscribe', [SubscriptionController::class, 'unsubscribePage'])->name('unsubscribe');
+    Route::post('/unsubscribe', [SubscriptionController::class, 'unsubscribe'])->name('unsubscribe.store');
+});
 
 Route::get('/hire-us', [ServiceRequestController::class, 'create'])->name('hire-us');
 Route::post('/hire-us', [ServiceRequestController::class, 'store'])->name('hire-us.store');
