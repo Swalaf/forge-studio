@@ -62,9 +62,18 @@ Route::middleware('signed')->group(function () {
 Route::get('/hire-us', [ServiceRequestController::class, 'create'])->name('hire-us');
 Route::post('/hire-us', [ServiceRequestController::class, 'store'])->name('hire-us.store');
 
+Route::get('/market/{product:slug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1')->name('reviews.index');
 Route::post('/market/{product:slug}/reviews', [ReviewController::class, 'store'])
-    ->middleware(['auth', 'role:customer'])
+    ->middleware(['auth', 'role:customer', 'throttle:reviews'])
     ->name('reviews.store');
+Route::post('/reviews/{review}/helpful', [ReviewController::class, 'helpful'])->middleware('throttle:20,1')->name('reviews.helpful');
+Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->middleware('throttle:5,1')->name('reviews.report');
+
+// Personal links from review requests; "stars" and the campaign tags may vary without breaking the signature.
+Route::middleware('signed:stars,utm_source,utm_medium,utm_campaign,fbclid,gclid')->group(function () {
+    Route::get('/review/{reviewRequest}', [ReviewController::class, 'invite'])->whereNumber('reviewRequest')->name('reviews.invite');
+    Route::post('/review/{reviewRequest}', [ReviewController::class, 'storeInvite'])->whereNumber('reviewRequest')->middleware('throttle:reviews')->name('reviews.invite.store');
+});
 
 // Any signed-in user can change their sign-in email and password.
 Route::middleware('auth')->group(function () {

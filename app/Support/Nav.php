@@ -53,6 +53,18 @@ class Nav
                 ],
             ],
             [
+                'group' => 'Reviews & Ratings',
+                'items' => [
+                    self::item('reviews', 'All reviews', 'admin.reviews.index', '★', $active, Review::where('status', 'pending')->orWhere('open_reports_count', '>', 0)->count() ?: null),
+                    self::item('historical', 'Historical testimonials', 'admin.reviews.index', '❝', $active, null, ['tab' => 'imported']),
+                    self::item('review-imports', 'Import feedback', 'admin.review-imports.index', '⇪', $active),
+                    self::item('review-requests', 'Review requests', 'admin.review-requests.index', '✉', $active),
+                    self::item('review-analytics', 'Analytics', 'admin.reviews.analytics', '▥', $active),
+                    self::item('sales-figures', 'Sales figures', 'admin.sales-figures.index', 'Σ', $active),
+                    self::item('review-settings', 'Settings & badges', 'admin.review-settings.edit', '⚙', $active),
+                ],
+            ],
+            [
                 'group' => 'Commerce',
                 'items' => [
                     self::item('orders', 'Orders & refunds', 'admin.orders.index', '▦', $active),
@@ -92,7 +104,7 @@ class Nav
         $submissionCount = ProductVersion::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
             ->whereIn('status', ['pending', 'changes_requested'])->count();
         $reviewCount = Review::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
-            ->whereNull('reply_body')->count();
+            ->published()->whereNull('reply_body')->count();
         $ticketCount = Ticket::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
             ->whereIn('status', ['open', 'breaching'])->count();
 
@@ -148,11 +160,12 @@ class Nav
         return [['group' => null, 'items' => $items]];
     }
 
-    private static function item(string $key, string $label, string $route, string $mark, string $active, ?int $badge = null): array
+    private static function item(string $key, string $label, string $route, string $mark, string $active, ?int $badge = null, array $query = []): array
     {
         return [
             'label' => $label,
             'route' => $route,
+            'query' => $query,
             'mark' => $mark,
             'badge' => $badge,
             'active' => $active === $key,

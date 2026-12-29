@@ -34,7 +34,7 @@
                         <div class="dash-nav-group-label">{{ $group['group'] }}</div>
                     @endif
                     @foreach ($group['items'] as $item)
-                        <a href="{{ route($item['route']) }}" class="dash-nav-item {{ $item['active'] ? 'is-active' : '' }}">
+                        <a href="{{ route($item['route'], $item['query'] ?? []) }}" class="dash-nav-item {{ $item['active'] ? 'is-active' : '' }}">
                             <span class="mark">{{ $item['mark'] }}</span>
                             <span class="label">{{ $item['label'] }}</span>
                             @if ($item['badge'])

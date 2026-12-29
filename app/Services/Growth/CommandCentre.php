@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OutreachContact;
 use App\Models\OutreachMessage;
 use App\Models\ProductVersion;
+use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\Ticket;
@@ -93,6 +94,8 @@ class CommandCentre
             ['count' => Ticket::whereIn('status', ['open', 'breaching'])->count(), 'label' => 'Support tickets to answer', 'url' => route('admin.tickets.index')],
             ['count' => ServiceRequest::where('status', 'open')->count(), 'label' => 'Enquiries to answer', 'url' => route('admin.requests.index')],
             ['count' => ProductVersion::where('status', 'pending')->count(), 'label' => 'Script versions to review', 'url' => route('admin.review.index')],
+            ['count' => Review::where('status', 'pending')->count(), 'label' => 'Customer reviews to check', 'url' => route('admin.reviews.index', ['tab' => 'pending'])],
+            ['count' => Review::where('open_reports_count', '>', 0)->count(), 'label' => 'Reported reviews', 'url' => route('admin.reviews.index', ['tab' => 'reported'])],
             ['count' => Article::where('status', 'draft')->count(), 'label' => 'Articles to read and approve', 'url' => route('admin.articles.index')],
             ['count' => OutreachMessage::whereNotNull('approved_at')->whereNull('sent_at')->count(), 'label' => 'Approved messages to send', 'url' => route('admin.outreach.index')],
             ['count' => OutreachContact::where('status', 'contacted')->whereDate('follow_up_on', '<=', today())->count(), 'label' => 'People to remind', 'url' => route('admin.outreach.index', ['status' => 'contacted'])],

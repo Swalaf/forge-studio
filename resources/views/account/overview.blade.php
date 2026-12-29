@@ -7,6 +7,7 @@
     </x-slot:actions>
 </x-page-head>
 <x-stat-grid :stats="$stats" />
+<x-review-prompt />
 
 <div class="card" style="overflow:hidden">
     <div style="padding:16px 20px;border-bottom:1px solid var(--border-soft);font-size:15.5px;font-weight:720">Recently licensed</div>

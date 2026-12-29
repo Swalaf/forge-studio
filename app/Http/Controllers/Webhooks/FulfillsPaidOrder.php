@@ -11,6 +11,7 @@ use App\Services\Affiliates\AffiliateService;
 use App\Services\Leads\LeadRecorder;
 use App\Services\Licensing\LicenseKeyGenerator;
 use App\Services\Licensing\LicenseManager;
+use App\Services\Reviews\MarketplaceStats;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -60,7 +61,6 @@ class FulfillsPaidOrder
                     $product->update([
                         'acquisition_status' => 'pending_transfer',
                         'sold_to_user_id' => $locked->customer_id,
-                        'sales_count' => $product->sales_count + 1,
                     ]);
 
                     continue;
@@ -95,8 +95,8 @@ class FulfillsPaidOrder
                     ]);
                 }
 
-                $product->increment('sales_count');
             }
+            MarketplaceStats::refreshForOrder($locked);
 
             return true;
         });

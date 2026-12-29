@@ -15,6 +15,7 @@ use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Licensing\LicenseKeyGenerator;
+use App\Services\Reviews\MarketplaceStats;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
@@ -140,8 +141,7 @@ class DatabaseSeeder extends Seeder
                 'tech_stack' => ['PHP', 'Laravel', 'MySQL', 'Alpine.js'],
                 'requirements' => ['PHP' => '8.1+', 'Database' => 'MySQL 8 / SQLite', 'Server' => 'Any LAMP host'],
                 'current_version' => '1.0.0',
-                'rating_avg' => round(4 + (random_int(0, 9) / 10), 2), 'rating_count' => random_int(20, 420),
-                'sales_count' => random_int(30, 2400), 'view_count' => random_int(800, 18000),
+                'view_count' => random_int(800, 18000),
             ]));
         }
 
@@ -310,7 +310,7 @@ class DatabaseSeeder extends Seeder
                 'support_until' => now()->addMonths(random_int(-1, 12)),
                 'status' => random_int(0, 4) === 0 ? 'expiring' : 'active',
             ]);
-            $product->increment('sales_count');
+            MarketplaceStats::refresh($product);
         }
 
         // A few real reviews on products the customer owns.
@@ -319,14 +319,12 @@ class DatabaseSeeder extends Seeder
             'product_id' => $nimbus->id, 'customer_id' => $customer->id, 'rating' => 5,
             'body' => 'Multi-currency handling is the cleanest I have seen in this price range. Tax rules took ten minutes to configure.',
         ]);
-        $nimbus->update(['rating_count' => $nimbus->reviews()->count(), 'rating_avg' => round($nimbus->reviews()->avg('rating'), 2)]);
 
         $slate = $products->firstWhere('title', 'Slate Form Builder');
         Review::create([
             'product_id' => $slate->id, 'customer_id' => $customer->id, 'rating' => 4,
             'body' => 'Great builder, but the conditional logic docs assume you already know the schema. A worked example would help a lot.',
         ]);
-        $slate->update(['rating_count' => $slate->reviews()->count(), 'rating_avg' => round($slate->reviews()->avg('rating'), 2)]);
 
         // Saved items.
         $customer->savedItems()->createMany(

@@ -23,7 +23,6 @@ class SeoTest extends TestCase
             'author_id' => $author->id, 'category_id' => $category->id, 'title' => 'MiniMail', 'slug' => 'minimail',
             'tagline' => 'Self-hosted email marketing platform', 'description' => 'Send campaigns from your own server.',
             'price_cents' => 2000, 'status' => 'live', 'current_version' => '1.0.2',
-            'rating_avg' => 4.5, 'rating_count' => 4,
         ], $attrs));
     }
 
@@ -32,6 +31,10 @@ class SeoTest extends TestCase
         Setting::put('site_name', 'SwiftForge');
         Seo::forget();
         $product = $this->product();
+        foreach ([['invite', 5], ['invite', 4], ['whatsapp', 1]] as [$source, $rating]) {
+            $product->reviews()->create(['rating' => $rating, 'body' => 'From '.$source.' '.$rating, 'source' => $source, 'status' => 'published']);
+        }
+        $product->reviews()->create(['rating' => 1, 'body' => 'Still waiting', 'source' => 'invite', 'status' => 'pending']);
 
         $this->get(route('market.show', $product))
             ->assertOk()
@@ -39,10 +42,12 @@ class SeoTest extends TestCase
             ->assertSee('<meta name="description" content="Self-hosted email marketing platform">', false)
             ->assertSee('<link rel="canonical" href="'.route('market.show', $product).'">', false)
             ->assertSee('<meta property="og:type" content="product">', false)
-            ->assertSee('"@type":"SoftwareApplication"', false)
+            ->assertSee('"@type":["Product","SoftwareApplication"]', false)
             ->assertSee('"price":"20.00","priceCurrency":"USD"', false)
             ->assertSee('"softwareVersion":"1.0.2"', false)
-            ->assertSee('"ratingCount":4', false)
+            // Search engines hear only about published reviews written on this site.
+            ->assertSee('"ratingValue":4.5,"ratingCount":2', false)
+            ->assertDontSee('"reviewBody":"From whatsapp', false)
             ->assertSee('"@type":"BreadcrumbList"', false);
     }
 

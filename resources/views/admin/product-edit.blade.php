@@ -32,6 +32,8 @@
         <div class="field"><label for="studio-demo">Demo URL</label><input id="studio-demo" type="url" name="demo_url" value="{{ old('demo_url', $product->demo_url) }}" placeholder="https://"></div>
     </div>
     <div class="field"><label for="studio-docs">Documentation URL</label><input id="studio-docs" type="url" name="documentation_url" value="{{ old('documentation_url', $product->documentation_url) }}" placeholder="https://docs.example.com"><span class="field-hint">Installation guide or user manual. Shown as a button on the product page.</span></div>
+    <div class="field"><label for="studio-highlight-title">Highlight title</label><input id="studio-highlight-title" name="highlight_title" maxlength="120" value="{{ old('highlight_title', $product->highlight_title) }}" placeholder="What makes this script worth buying, in a few words"></div>
+    <div class="field"><label for="studio-highlight-body">Highlight text</label><textarea id="studio-highlight-body" name="highlight_body" rows="3" maxlength="600">{{ old('highlight_body', $product->highlight_body) }}</textarea><span class="field-hint">Shown at the top of the product page. Only claim what the script really does.</span></div>
     <div class="field">
         <label for="studio-demo-login">Demo login details</label>
         <textarea id="studio-demo-login" name="demo_credentials" rows="4" placeholder="Admin: admin@demo.com / demo123&#10;User: user@demo.com / demo123">{{ old('demo_credentials', $product->demo_credentials) }}</textarea>
@@ -51,9 +53,9 @@
     <x-sale-fields :product="$product" />
     @if ($product->exists)
     <div class="field">
-        <label for="studio-sales-count">Sales count shown to buyers</label>
-        <input id="studio-sales-count" type="number" min="0" name="sales_count" value="{{ old('sales_count', $product->sales_count) }}" style="max-width:220px">
-        <span class="field-hint">Shown on the product page and cards (e.g. "37 sales") and used for "Best selling". Paid orders on SwiftForge: <strong>{{ number_format($paidSalesCount) }}</strong>. Use this to add genuine sales made elsewhere, such as direct or WhatsApp sales. New SwiftForge sales still add 1 automatically. Changes are recorded in the audit log.</span>
+        <label for="studio-direct-sales">Direct sales outside this site</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><input id="studio-direct-sales" type="number" min="0" name="direct_sales_count" value="{{ old('direct_sales_count', $product->direct_sales_count) }}" style="max-width:150px"><input name="direct_sales_note" maxlength="300" aria-label="Where these sales were made" placeholder="Where they were made, such as WhatsApp in 2023" value="{{ old('direct_sales_note', $product->direct_sales_note) }}" style="flex:1 1 220px"></div>
+        <span class="field-hint">Only real sales, such as direct or WhatsApp sales. Buyers see these plus the <strong>{{ number_format($paidSalesCount) }}</strong> paid {{ Str::plural('order', $paidSalesCount) }} made here: {{ number_format($product->sales_count) }} now. Paid orders count by themselves, so leave them out. Changes are recorded in the audit log.</span>
     </div>
     @endif
     <div class="field-row">

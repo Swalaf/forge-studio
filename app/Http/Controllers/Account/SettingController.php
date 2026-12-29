@@ -24,7 +24,7 @@ class SettingController extends Controller
             'company' => ['nullable', 'string', 'max:255'],
             'country' => ['nullable', 'string', 'max:255'],
         ]);
-        $request->user()->update($data);
+        $request->user()->update($data + ['wants_review_emails' => $request->boolean('wants_review_emails')]);
 
         return back()->with('status', 'Settings saved.');
     }

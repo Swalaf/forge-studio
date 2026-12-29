@@ -22,10 +22,10 @@ class ReviewReplied extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('The author replied to your review of '.$this->review->product->title)
+            ->subject('The developer replied to your review of '.$this->review->product->title)
             ->greeting('You got a reply to your review')
             ->line('Your review: "'.Str::limit($this->review->body, 120).'"')
             ->line('Reply: '.$this->review->reply_body)
-            ->action('View product', route('market.show', $this->review->product));
+            ->action('View product', route('market.show', $this->review->product).'#reviews');
     }
 }

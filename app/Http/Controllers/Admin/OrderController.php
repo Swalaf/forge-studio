@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\PaystackClient;
+use App\Services\Reviews\MarketplaceStats;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +90,7 @@ class OrderController extends Controller
         }
 
         $order->update(['status' => 'refunded']);
+        MarketplaceStats::refreshForOrder($order);
         $paidOut = app(AffiliateService::class)->reverseForOrder($order);
         AuditLog::record('order.refunded', $order, ['affiliate_commissions_already_paid' => $paidOut]);
 

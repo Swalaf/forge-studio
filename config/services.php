@@ -71,6 +71,17 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
     ],
 
+    // Optional: second choice for sorting imported feedback when Gemini is off or busy.
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+        'model' => env('OPENROUTER_MODEL'),
+    ],
+
+    // Optional: channel totals on the homepage and importing comments by video link.
+    'youtube' => [
+        'key' => env('YOUTUBE_API_KEY'),
+    ],
+
     // Floating WhatsApp enquiry button on the public storefront. Admin →
     // Settings overrides this. International format (234…) or a local 0… number.
     'whatsapp' => [

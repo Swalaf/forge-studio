@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Reviews\MarketplaceStats;
+use App\Support\ReviewSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +20,7 @@ use Throwable;
 class Product extends Model
 {
     protected $fillable = [
-        'author_id', 'category_id', 'title', 'slug', 'tagline', 'description',
+        'author_id', 'category_id', 'title', 'slug', 'tagline', 'highlight_title', 'highlight_body', 'description',
         'price_cents', 'compare_at_price_cents', 'promo_starts_at', 'anchor_price_cents', 'anchor_ends_at', 'sale_price_cents', 'sale_ends_at', 'extended_price_cents', 'affiliate_pct',
         'support_6m_cents', 'support_12m_cents', 'installation_fee_cents',
         'listing_type', 'acquisition_sale_type', 'acquisition_status', 'asking_price_cents',
@@ -29,6 +31,7 @@ class Product extends Model
         'transfer_assets', 'verified_metrics', 'seller_disclosures', 'transfer_notes',
         'due_diligence_notes', 'demo_url', 'documentation_url', 'demo_credentials', 'repository_url', 'current_version',
         'rating_avg', 'rating_count', 'sales_count', 'view_count', 'published_at',
+        'direct_sales_count', 'direct_sales_note', 'direct_sales_confirmed_at',
     ];
 
     protected $attributes = [
@@ -54,6 +57,10 @@ class Product extends Model
             'business_started_on' => 'date',
             'published_at' => 'datetime',
             'rating_avg' => 'decimal:2',
+            'rating_count' => 'integer',
+            'sales_count' => 'integer',
+            'direct_sales_count' => 'integer',
+            'direct_sales_confirmed_at' => 'datetime',
         ];
     }
 
@@ -239,6 +246,17 @@ class Product extends Model
         }
 
         return $this->reserve_price_cents ?? $this->asking_price_cents ?? $this->price_cents;
+    }
+
+    /** Shown to buyers once there are enough to mean something. */
+    public function salesLabel(): ?string
+    {
+        return $this->sales_count >= MarketplaceStats::MIN_SHOWN ? number_format($this->sales_count).' sales' : null;
+    }
+
+    public function isNewRelease(): bool
+    {
+        return $this->published_at?->gte(now()->subDays((int) ReviewSettings::get('badges.new_release.days'))) ?? false;
     }
 
     public function scopeLive($query)

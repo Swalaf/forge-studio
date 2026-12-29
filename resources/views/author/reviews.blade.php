@@ -11,12 +11,12 @@
     @forelse ($reviews as $review)
         <div class="card card-pad">
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-                <div class="dt-avatar">{{ $review->customer->initials() }}</div>
+                <div class="dt-avatar">{{ $review->authorInitials() }}</div>
                 <div style="flex:1 1 180px;min-width:0">
-                    <div style="font-size:13.5px;font-weight:650">{{ $review->customer->name }}</div>
-                    <div class="mono" style="font-size:10px;color:var(--muted-2);margin-top:2px">{{ $review->product->title }} · {{ $review->created_at->format('d M Y') }}</div>
+                    <div style="font-size:13.5px;font-weight:650">{{ $review->authorName() }}</div>
+                    <div class="mono" style="font-size:10px;color:var(--muted-2);margin-top:2px">{{ $review->product->title }} · {{ $review->sourceLabel() }}{{ $review->shownDate() ? ' · '.$review->shownDate()->format('d M Y') : '' }}</div>
                 </div>
-                <span style="font-size:13px;font-weight:700">★ {{ $review->rating }}</span>
+                @if ($review->rating)<x-stars :rating="$review->rating" size="15" />@else<x-pill>Testimonial</x-pill>@endif
                 <x-pill :tone="$review->reply_body ? 'ok' : 'wait'">{{ $review->reply_body ? 'Replied' : 'Needs reply' }}</x-pill>
             </div>
             <p style="margin-top:12px;font-size:13.5px;line-height:1.65;color:#4A5262">{{ $review->body }}</p>

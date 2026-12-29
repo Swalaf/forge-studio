@@ -5,7 +5,7 @@
 @php
     $seoSite = \App\Support\Seo::siteName();
     $seoGraph = ['@context' => 'https://schema.org', '@graph' => [
-        ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => $seoSite, 'url' => url('/'), 'logo' => asset('favicon.ico')],
+        ['@type' => 'Organization', '@id' => url('/').'#org', 'name' => $seoSite, 'url' => url('/'), 'logo' => asset('apple-touch-icon.png'), 'sameAs' => array_values(array_filter([\App\Support\ReviewSettings::get('youtube_url')]))],
         ['@type' => 'WebSite', '@id' => url('/').'#website', 'name' => $seoSite, 'url' => url('/'), 'publisher' => ['@id' => url('/').'#org'],
             'potentialAction' => ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => route('market.browse').'?q={search_term_string}'], 'query-input' => 'required name=search_term_string']],
     ]];
@@ -32,9 +32,15 @@
             <div style="display:grid;gap:14px">
                 <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
                     <div><div style="font-size:26px;font-weight:800">{{ $totalLive }}</div><div class="eyebrow">Products</div></div>
-                    <div><div style="font-size:26px;font-weight:800">{{ number_format(\App\Models\License::count()) }}</div><div class="eyebrow">Licenses sold</div></div>
-                    @if ($averageRating)
-                        <div><div style="font-size:26px;font-weight:800">{{ number_format($averageRating, 1) }}★</div><div class="eyebrow">Avg rating</div></div>
+                    @if ($marketplace['total_sales'] >= \App\Services\Reviews\MarketplaceStats::MIN_SHOWN)
+                        <div><div style="font-size:26px;font-weight:800">{{ number_format($marketplace['total_sales']) }}</div><div class="eyebrow">Sales</div></div>
+                    @else
+                        <div><div style="font-size:26px;font-weight:800">{{ $categories->where('products_count', '>', 0)->count() }}</div><div class="eyebrow">Categories</div></div>
+                    @endif
+                    @if ($marketplace['average'])
+                        <div><div style="font-size:26px;font-weight:800">{{ number_format($marketplace['average'], 1) }}<span style="color:var(--gold)" aria-hidden="true">★</span></div><div class="eyebrow">{{ number_format($marketplace['ratings']) }} {{ Str::plural('rating', $marketplace['ratings']) }}</div></div>
+                    @else
+                        <div><div style="font-size:26px;font-weight:800">{{ config('support.free_months', 1) }} mo</div><div class="eyebrow">Free support</div></div>
                     @endif
                 </div>
                 <div style="background:#fff;border-radius:20px;padding:20px;color:#0B0F19">
@@ -80,22 +86,22 @@
 
 <div class="container" style="padding-top:clamp(32px,5vw,52px);display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:40px">
     <div>
-        <h2 style="margin-bottom:16px;font-size:22px;letter-spacing:-0.025em;font-weight:750">Popular this month</h2>
+        <h2 style="margin-bottom:16px;font-size:22px;letter-spacing:-0.025em;font-weight:750">Popular scripts</h2>
         <div class="card" style="overflow:hidden">
             @forelse ($popular as $product)
                 <a href="{{ route('market.show', $product) }}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border-soft);color:inherit">
                     <div class="dt-thumb" style="width:56px;height:44px"><x-product-image :product="$product" /></div>
                     <div style="flex:1;min-width:0">
                         <div style="font-size:14.5px;font-weight:650;letter-spacing:-0.01em">{{ $product->title }}</div>
-                        <div class="eyebrow" style="margin-top:3px">{{ $product->category?->name }} · {{ $product->sales_count }} sales</div>
+                        <div class="eyebrow" style="margin-top:3px">{{ collect([$product->category?->name, $product->salesLabel()])->filter()->implode(' · ') }}</div>
                     </div>
                     <div style="text-align:right">
                         <div style="font-size:14.5px;font-weight:750">@if ($product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $product->regularPriceFormatted() }}</span>@endif{{ $product->priceFormatted() }}</div>
-                        @if ($product->rating_count)<div style="font-size:11.5px;color:var(--muted)">★ {{ number_format($product->rating_avg, 1) }}</div>@endif
+                        @if ($product->rating_count)<x-product-rating :product="$product" style="margin-top:4px" />@endif
                     </div>
                 </a>
             @empty
-                <p style="padding:16px;color:var(--muted)">Nothing sold yet.</p>
+                <p style="padding:16px;color:var(--muted)">No scripts yet.</p>
             @endforelse
         </div>
     </div>
@@ -120,6 +126,9 @@
         </div>
     </div>
 </div>
+
+@include('market.partials.testimonials')
+@include('market.partials.developers')
 
 <section class="container" style="margin-top:64px">
     <div style="background:linear-gradient(120deg,#0B0F19 0%,#171E33 55%,oklch(0.36 0.13 268) 100%);border-radius:26px;padding:clamp(26px,4.4vw,56px);color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:48px;align-items:center">

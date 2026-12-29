@@ -24,13 +24,13 @@ class OverviewController extends Controller
             ->where('created_at', '>=', now()->subDays(30))->count();
         $inReview = ProductVersion::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
             ->where('status', 'pending')->count();
-        $avgRating = Product::where('author_id', $user->id)->avg('rating_avg');
+        $avgRating = Product::where('author_id', $user->id)->where('rating_count', '>', 0)->avg('rating_avg');
 
         $stats = [
             ['k' => 'Earnings (30d)', 'v' => '$'.number_format($earnings30d / 100, 0), 'tone' => 'ok'],
             ['k' => 'Sales (30d)', 'v' => (string) $sales30d, 'tone' => 'ok'],
             ['k' => 'In review', 'v' => (string) $inReview, 'tone' => $inReview ? 'wait' : 'ok'],
-            ['k' => 'Avg rating', 'v' => number_format($avgRating ?? 0, 1), 'tone' => 'ok'],
+            ['k' => 'Avg rating', 'v' => $avgRating ? number_format($avgRating, 1) : 'None yet', 'tone' => 'ok'],
         ];
 
         $needsAction = collect();
