@@ -30,10 +30,7 @@
     </div>
 
     <div class="field-row">
-        <div class="field">
-            <label for="anchor-price-{{ $fid }}">1 · Anchor price (cents)</label>
-            <input id="anchor-price-{{ $fid }}" type="number" min="0" name="anchor_price_cents" value="{{ old('anchor_price_cents', $anchorLive ? $product->anchor_price_cents : null) }}" placeholder="e.g. 1000 for $10.00">
-        </div>
+        <x-money-field id="anchor-price-{{ $fid }}" name="anchor_price_cents" label="1 · Anchor price" :cents="$anchorLive ? $product->anchor_price_cents : null" placeholder="e.g. 10" />
         <div class="field">
             <label for="anchor-ends-{{ $fid }}">Anchor price ends</label>
             <input id="anchor-ends-{{ $fid }}" type="datetime-local" name="anchor_ends_at" value="{{ old('anchor_ends_at') }}" data-local-from-utc="{{ old('anchor_ends_at') ? '' : $iso($product->anchor_ends_at, $anchorLive) }}">
@@ -41,10 +38,7 @@
     </div>
 
     <div class="field-row">
-        <div class="field">
-            <label for="sale-price-{{ $fid }}">2 · Sale price (cents)</label>
-            <input id="sale-price-{{ $fid }}" type="number" min="0" name="sale_price_cents" value="{{ old('sale_price_cents', $saleLive ? $product->sale_price_cents : null) }}" placeholder="e.g. 1500 for $15.00">
-        </div>
+        <x-money-field id="sale-price-{{ $fid }}" name="sale_price_cents" label="2 · Sale price" :cents="$saleLive ? $product->sale_price_cents : null" placeholder="e.g. 15" />
         <div class="field">
             <label for="sale-ends-{{ $fid }}">Sale price ends</label>
             <input id="sale-ends-{{ $fid }}" type="datetime-local" name="sale_ends_at" value="{{ old('sale_ends_at') }}" data-local-from-utc="{{ old('sale_ends_at') ? '' : $iso($product->sale_ends_at, $saleLive) }}">

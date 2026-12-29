@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcquisitionOffer;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\MoneyInput;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -129,6 +130,8 @@ class AcquisitionController extends Controller
 
     private function validated(Request $request): array
     {
+        MoneyInput::prepare($request, ['asking_price_cents', 'reserve_price_cents', 'minimum_offer_cents', 'monthly_revenue_cents', 'monthly_profit_cents']);
+
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],

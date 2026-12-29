@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\MoneyInput;
 use App\Support\Nav;
 use App\Support\SaleInput;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
-
 
 class ProductController extends Controller
 {
@@ -173,6 +173,7 @@ class ProductController extends Controller
 
     private function validated(Request $request): array
     {
+        MoneyInput::prepare($request, Product::PRICE_FIELDS);
         SaleInput::prepare($request);
         $saleData = $request->validate(SaleInput::rules($request), SaleInput::messages());
 

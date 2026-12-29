@@ -29,13 +29,13 @@
         </div>
     </div>
     <div class="field-row">
-        <div class="field"><label>Asking price (cents)</label><input type="number" name="asking_price_cents" value="{{ old('asking_price_cents', $listing->asking_price_cents) }}" required></div>
-        <div class="field"><label>Minimum offer (cents)</label><input type="number" name="minimum_offer_cents" value="{{ old('minimum_offer_cents', $listing->minimum_offer_cents) }}"></div>
-        <div class="field"><label>Reserve price (cents)</label><input type="number" name="reserve_price_cents" value="{{ old('reserve_price_cents', $listing->reserve_price_cents) }}"></div>
+        <x-money-field id="money-asking-price" name="asking_price_cents" label="Asking price" :cents="$listing->asking_price_cents" required />
+        <x-money-field id="money-minimum-offer" name="minimum_offer_cents" label="Minimum offer" :cents="$listing->minimum_offer_cents" />
+        <x-money-field id="money-reserve-price" name="reserve_price_cents" label="Reserve price" :cents="$listing->reserve_price_cents" />
     </div>
     <div class="field-row">
-        <div class="field"><label>Monthly revenue (cents)</label><input type="number" name="monthly_revenue_cents" value="{{ old('monthly_revenue_cents', $listing->monthly_revenue_cents) }}"></div>
-        <div class="field"><label>Monthly profit (cents)</label><input type="number" name="monthly_profit_cents" value="{{ old('monthly_profit_cents', $listing->monthly_profit_cents) }}"></div>
+        <x-money-field id="money-monthly-revenue" name="monthly_revenue_cents" label="Monthly revenue" :cents="$listing->monthly_revenue_cents" />
+        <x-money-field id="money-monthly-profit" name="monthly_profit_cents" label="Monthly profit" :cents="$listing->monthly_profit_cents" />
     </div>
     <div class="field-row">
         <div class="field"><label>Monthly visitors</label><input type="number" name="monthly_visitors" value="{{ old('monthly_visitors', $listing->monthly_visitors) }}"></div>

@@ -45,10 +45,10 @@
     @endif
 
     <div class="listing-divider"></div>
-    <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">{{ $product->exists && ! $product->is_studio_original ? '02' : '03' }} / Pricing</div><h2>Set your price</h2><p>Enter amounts in USD cents. For example, 2900 means $29.00.</p></div></div>
+    <div class="listing-section-head"><div><div class="eyebrow eyebrow-accent">{{ $product->exists && ! $product->is_studio_original ? '02' : '03' }} / Pricing</div><h2>Set your price</h2><p>Enter amounts in US dollars. For example, 29 or 29.50.</p></div></div>
     <div class="field-row">
-        <div class="field"><label for="studio-price">Regular price (cents)</label><input id="studio-price" type="number" min="0" name="price_cents" value="{{ old('price_cents', $product->price_cents) }}" required></div>
-        <div class="field"><label for="studio-extended">Extended price (cents)</label><input id="studio-extended" type="number" min="0" name="extended_price_cents" value="{{ old('extended_price_cents', $product->extended_price_cents) }}" placeholder="Optional"></div>
+        <x-money-field id="studio-price" name="price_cents" label="Regular price" :cents="$product->price_cents" required />
+        <x-money-field id="studio-extended" name="extended_price_cents" label="Extended price" :cents="$product->extended_price_cents" placeholder="Optional" />
     </div>
     <x-sale-fields :product="$product" />
     @if ($product->exists)
@@ -59,9 +59,9 @@
     </div>
     @endif
     <div class="field-row">
-        <div class="field"><label for="studio-support6">6 months support (cents)</label><input id="studio-support6" type="number" min="0" name="support_6m_cents" value="{{ old('support_6m_cents', $product->support_6m_cents) }}" placeholder="Optional, e.g. 1500"></div>
-        <div class="field"><label for="studio-support12">12 months support (cents)</label><input id="studio-support12" type="number" min="0" name="support_12m_cents" value="{{ old('support_12m_cents', $product->support_12m_cents) }}" placeholder="Optional, e.g. 2500"></div>
-        <div class="field"><label for="studio-install">Installation fee (cents)</label><input id="studio-install" type="number" min="0" name="installation_fee_cents" value="{{ old('installation_fee_cents', $product->installation_fee_cents) }}" placeholder="Optional, e.g. 2000"></div>
+        <x-money-field id="studio-support6" name="support_6m_cents" label="6 months support" :cents="$product->support_6m_cents" placeholder="Optional, e.g. 15" />
+        <x-money-field id="studio-support12" name="support_12m_cents" label="12 months support" :cents="$product->support_12m_cents" placeholder="Optional, e.g. 25" />
+        <x-money-field id="studio-install" name="installation_fee_cents" label="Installation fee" :cents="$product->installation_fee_cents" placeholder="Optional, e.g. 20" />
     </div>
     <span class="field-hint" style="margin-top:-8px">Every purchase includes {{ config('support.free_months', 1) }} month of free support. Buyers can add a support package or installation at checkout and renew support later. Leave a field empty to not offer it.</span>
     <div class="field-row">

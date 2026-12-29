@@ -33,7 +33,7 @@
             @endforeach
         </select>
     </div>
-    <div class="field"><label>Value (cents)</label><input type="number" name="value_cents" value="{{ $project->value_cents }}"></div>
+    <x-money-field id="money-value" name="value_cents" label="Value" :cents="$project->value_cents" />
     <div class="field"><label>Billing note</label><input type="text" name="billing_note" value="{{ $project->billing_note }}"></div>
     <button type="submit" class="btn btn-dark" style="justify-self:start">Save project</button>
 </form>
