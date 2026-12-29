@@ -137,7 +137,7 @@ class Product extends Model
      */
     public function recentPurchases(): array
     {
-        $paidAt = Order::where('status', 'paid')->where('paid_at', '>=', now()->subDays(30))
+        $paidAt = Order::sales()->where('paid_at', '>=', now()->subDays(30))
             ->whereHas('items', fn (Builder $q) => $q->where('product_id', $this->id)->where('kind', 'product'))
             ->latest('paid_at')->pluck('paid_at');
 

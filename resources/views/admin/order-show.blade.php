@@ -3,11 +3,15 @@
 @section('content')
 <x-page-head eyebrow="Commerce" :title="$order->order_number" :subtitle="$order->customer->name.' · '.$order->created_at->format('d M Y')">
     <x-slot:actions>
+        <form method="POST" action="{{ route('admin.orders.test', $order) }}">@csrf<button class="btn btn-outline">{{ $order->is_test ? 'Not a test order' : 'Mark as test' }}</button></form>
         @if ($order->status === 'paid')
             <form method="POST" action="{{ route('admin.orders.refund', $order) }}"><input type="hidden" name="_token" value="{{ csrf_token() }}"><button class="btn btn-outline">Refund</button></form>
         @endif
     </x-slot:actions>
 </x-page-head>
+@if ($order->is_test)
+<div class="card card-pad" style="margin-bottom:16px;font-size:14px"><strong>Test order.</strong> It does not count as revenue or a sale. Its licence and download keep working.</div>
+@endif
 
 <div class="card" style="overflow:hidden">
     @foreach ($order->items as $item)

@@ -19,9 +19,9 @@ class OverviewController extends Controller
         $user = Auth::user();
 
         $earnings30d = OrderItem::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
-            ->where('created_at', '>=', now()->subDays(30))->sum('author_share_cents');
+            ->whereHas('order', fn ($q) => $q->sales())->where('created_at', '>=', now()->subDays(30))->sum('author_share_cents');
         $sales30d = OrderItem::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
-            ->where('created_at', '>=', now()->subDays(30))->count();
+            ->whereHas('order', fn ($q) => $q->sales())->where('created_at', '>=', now()->subDays(30))->count();
         $inReview = ProductVersion::whereHas('product', fn ($q) => $q->where('author_id', $user->id))
             ->where('status', 'pending')->count();
         $avgRating = Product::where('author_id', $user->id)->where('rating_count', '>', 0)->avg('rating_avg');

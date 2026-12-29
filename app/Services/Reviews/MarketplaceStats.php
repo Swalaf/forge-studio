@@ -41,7 +41,7 @@ class MarketplaceStats
 
     public static function paidItems(): Builder
     {
-        return OrderItem::query()->where('kind', 'product')->whereHas('order', fn (Builder $query) => $query->where('status', 'paid'));
+        return OrderItem::query()->where('kind', 'product')->whereHas('order', fn (Builder $query) => $query->sales());
     }
 
     public static function refresh(Product $product): void
@@ -67,6 +67,7 @@ class MarketplaceStats
     public static function reconciliation(): Collection
     {
         $items = OrderItem::where('kind', 'product')->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.is_test', false)
             ->selectRaw('order_items.product_id, orders.status, count(*) as total')->groupBy('order_items.product_id', 'orders.status')->toBase()->get()->groupBy('product_id');
         $licences = License::selectRaw('product_id, count(*) as total, sum(case when order_item_id is null then 1 else 0 end) as by_hand')->groupBy('product_id')->toBase()->get()->keyBy('product_id');
 

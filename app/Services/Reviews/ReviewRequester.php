@@ -51,7 +51,7 @@ class ReviewRequester
     public function eligible(?int $productId = null): Builder
     {
         return License::query()->where('status', '!=', 'revoked')->whereNotNull('customer_id')
-            ->whereHas('orderItem.order', fn (Builder $query) => $query->where('status', 'paid'))
+            ->whereHas('orderItem.order', fn (Builder $query) => $query->sales())
             ->whereHas('customer', fn (Builder $query) => $query->where('wants_review_emails', true)->where('role', 'customer'))
             ->whereHas('product', fn (Builder $query) => $query->software()->live())
             ->when($productId, fn (Builder $query) => $query->where('product_id', $productId))
@@ -117,6 +117,7 @@ class ReviewRequester
             $request->email && $this->unsubscribed($request->email) => 'Unsubscribed',
             $request->license?->isRevoked() => 'Licence revoked',
             $request->license?->orderItem?->order && $request->license->orderItem->order->status !== 'paid' => 'Order refunded or cancelled',
+            $request->license?->orderItem?->order?->is_test => 'Test order',
             ! $request->product?->isLive() => 'Script no longer on sale',
             default => null,
         };

@@ -43,7 +43,7 @@
                         <div><div style="font-size:26px;font-weight:800">{{ config('support.free_months', 1) }} mo</div><div class="eyebrow">Free support</div></div>
                     @endif
                     @if ($marketplace['direct_sales'] && $marketplace['total_sales'] >= \App\Services\Reviews\MarketplaceStats::MIN_SHOWN)
-                        <div style="grid-column:1/-1;font-size:12.5px;color:rgba(255,255,255,0.65)">{{ number_format($marketplace['direct_sales']) }} of the sales were made directly before SwiftForge.</div>
+                        <div style="grid-column:1/-1;font-size:12.5px;color:rgba(255,255,255,0.65)">{{ $marketplace['direct_sales'] >= $marketplace['total_sales'] ? 'All sales so far' : number_format($marketplace['direct_sales']).' of the sales' }} were made directly before SwiftForge.</div>
                     @endif
                 </div>
                 <div style="background:#fff;border-radius:20px;padding:20px;color:#0B0F19">

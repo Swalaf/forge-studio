@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,7 +26,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['paid_at' => 'datetime'];
+        return ['paid_at' => 'datetime', 'is_test' => 'boolean'];
     }
 
     protected static function booted(): void
@@ -33,6 +34,20 @@ class Order extends Model
         static::creating(function (Order $order) {
             $order->order_number ??= 'ORD-'.strtoupper(Str::random(5));
         });
+    }
+
+    /**
+     * Money that really came in: paid, and not one of the owner's own test purchases.
+     * Every revenue and sales figure uses this.
+     */
+    public function scopeSales(Builder $query): void
+    {
+        $query->where('orders.status', 'paid')->where('orders.is_test', false);
+    }
+
+    public function isSale(): bool
+    {
+        return $this->status === 'paid' && ! $this->is_test;
     }
 
     public function customer(): BelongsTo

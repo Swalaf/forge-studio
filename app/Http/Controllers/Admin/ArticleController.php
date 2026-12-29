@@ -187,7 +187,7 @@ class ArticleController extends Controller
     {
         $paths = $articles->map(fn (Article $article) => $this->path($article))->values();
         $visits = Visit::whereIn('landing_path', $paths)->selectRaw('landing_path, count(*) as total')->groupBy('landing_path')->pluck('total', 'landing_path');
-        $sales = Order::where('orders.status', 'paid')->join('visits', 'visits.id', '=', 'orders.visit_id')->whereIn('visits.landing_path', $paths)
+        $sales = Order::sales()->join('visits', 'visits.id', '=', 'orders.visit_id')->whereIn('visits.landing_path', $paths)
             ->selectRaw('visits.landing_path, count(*) as orders, sum(orders.total_cents) as cents')->groupBy('visits.landing_path')->toBase()->get()->keyBy('landing_path');
 
         return $articles->mapWithKeys(function (Article $article) use ($visits, $sales): array {

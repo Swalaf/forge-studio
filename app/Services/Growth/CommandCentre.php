@@ -214,6 +214,6 @@ class CommandCentre
 
     private function paid(Carbon $from, Carbon $to): Builder
     {
-        return Order::where('status', 'paid')->where('paid_at', '>=', $from)->where('paid_at', '<', $to);
+        return Order::sales()->where('paid_at', '>=', $from)->where('paid_at', '<', $to);
     }
 }

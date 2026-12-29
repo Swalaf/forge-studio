@@ -2,7 +2,7 @@
 @section('title', 'Sales figures')
 @section('content')
 <x-page-head eyebrow="Reviews & Ratings" title="Sales figures" subtitle="Where every number that buyers see comes from." />
-<div class="card card-pad" style="font-size:14.5px;line-height:1.65"><strong>Shown sales = paid orders on this site + direct sales you confirmed.</strong> The homepage, script cards and badges all use this one figure, {{ number_format($total) }} for live scripts now. Unpaid and refunded orders do not count. Licences are listed only for comparison, because you can also issue them without a sale.</div>
+<div class="card card-pad" style="font-size:14.5px;line-height:1.65"><strong>Shown sales = paid orders on this site + direct sales you confirmed.</strong> The homepage, script cards and badges all use this one figure, {{ number_format($total) }} for live scripts now. Unpaid, refunded and test orders do not count. Licences are listed only for comparison, because you can also issue them without a sale.</div>
 <div class="card table-scroll" style="margin-top:16px"><table class="plain-table">
     <thead><tr><th>Script</th><th>Shown sales</th><th>Paid orders</th><th>Direct sales</th><th>Unpaid orders</th><th>Refunded</th><th>Licences</th><th></th></tr></thead>
     <tbody>@foreach ($rows as $row)

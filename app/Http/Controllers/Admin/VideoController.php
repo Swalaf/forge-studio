@@ -144,6 +144,6 @@ class VideoController extends Controller
 
     private function sales(): Builder
     {
-        return Order::where('status', 'paid')->where('traffic_source', 'youtube');
+        return Order::sales()->where('traffic_source', 'youtube');
     }
 }

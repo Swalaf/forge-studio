@@ -153,6 +153,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/test', [OrderController::class, 'toggleTest'])->name('orders.test');
     Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->name('orders.refund');
 
     Route::get('/installations', [InstallationManagementController::class, 'index'])->name('installations.index');
