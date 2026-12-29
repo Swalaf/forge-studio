@@ -19,3 +19,6 @@ Schedule::command('model:prune', ['--model' => [Visit::class]])->daily()->withou
 
 // Sends nothing until an email is switched on in Admin → Email marketing.
 Schedule::command('emails:send-due')->everyFifteenMinutes()->withoutOverlapping();
+
+// Writes at most one draft per run, only with an API key. Drafts always wait for approval.
+Schedule::command('blog:write-draft')->everyFiveMinutes()->withoutOverlapping(15)->runInBackground();

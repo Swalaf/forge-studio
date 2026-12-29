@@ -224,6 +224,14 @@
                 <div style="font-size:13px;color:var(--muted)">{{ $bundle->products->pluck('title')->join(', ', ' and ') }} for {{ \App\Models\Product::money($bundle->price_cents) }}</div>
             </a>
         @endforeach
+        @if ($articles->isNotEmpty())
+            <div class="card card-pad" style="display:grid;gap:9px">
+                <div style="font-weight:720">Guides and comparisons</div>
+                @foreach ($articles as $article)
+                    <a href="{{ $article->url() }}" style="font-size:13.5px;line-height:1.45">{{ $article->title }}</a>
+                @endforeach
+            </div>
+        @endif
         @if ($product->affiliate_pct > 0 && ! $product->isAcquisition())
             <div class="card card-pad" style="display:grid;gap:8px">
                 <div style="font-weight:720">Earn {{ $product->affiliate_pct }}% by sharing this script</div>

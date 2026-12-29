@@ -4,6 +4,7 @@ use App\Http\Controllers\AcquisitionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DeveloperDocsController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\ToolController;
 use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
@@ -27,6 +29,15 @@ Route::get('/market/{product:slug}', [MarketController::class, 'show'])->name('m
 
 Route::get('/bundles', [BundleController::class, 'index'])->name('bundles.index');
 Route::get('/bundles/{bundle:slug}', [BundleController::class, 'show'])->name('bundles.show');
+
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/feed.xml', [SeoController::class, 'feed'])->name('seo.feed');
+Route::get('/blog/{article:slug}', [BlogController::class, 'show'])->name('blog.show');
+Route::get('/compare', [BlogController::class, 'comparisons'])->name('compare.index');
+Route::get('/compare/{article:slug}', [BlogController::class, 'show'])->name('compare.show');
+
+Route::get('/tools', [ToolController::class, 'index'])->name('tools.index');
+Route::get('/tools/{tool}', [ToolController::class, 'show'])->name('tools.show');
 
 Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
 Route::get('/acquisitions/{product:slug}', [AcquisitionController::class, 'show'])->name('acquisitions.show');

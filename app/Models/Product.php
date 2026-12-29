@@ -139,6 +139,11 @@ class Product extends Model
         return $this->belongsToMany(Bundle::class);
     }
 
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class);
+    }
+
     public function licenses(): HasMany
     {
         return $this->hasMany(License::class);

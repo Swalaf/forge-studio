@@ -65,6 +65,12 @@ return [
         'base_url' => env('BACHS_BASE_URL'),              // optional; chosen from the key prefix
     ],
 
+    // Optional: writes blog drafts for review. Off while the key is empty.
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+    ],
+
     // Floating WhatsApp enquiry button on the public storefront. Admin →
     // Settings overrides this. International format (234…) or a local 0… number.
     'whatsapp' => [

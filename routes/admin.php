@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AcquisitionController;
 use App\Http\Controllers\Admin\AffiliateController;
+use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BundleController;
@@ -29,6 +30,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/', OverviewController::class)->name('overview');
 
     Route::get('/growth', GrowthController::class)->name('growth.index');
+
+    Route::get('/blog', [ArticleController::class, 'index'])->name('articles.index');
+    Route::post('/blog/keywords', [ArticleController::class, 'storeKeywords'])->name('articles.keywords');
+    Route::post('/blog/suggest', [ArticleController::class, 'suggest'])->name('articles.suggest');
+    Route::put('/blog/drafts-per-week', [ArticleController::class, 'updateWeeklyDrafts'])->name('articles.weekly');
+    Route::get('/blog/{article}/edit', [ArticleController::class, 'edit'])->name('articles.edit');
+    Route::put('/blog/{article}', [ArticleController::class, 'update'])->name('articles.update');
+    Route::post('/blog/{article}/draft', [ArticleController::class, 'requestDraft'])->name('articles.draft');
+    Route::post('/blog/{article}/approve', [ArticleController::class, 'approve'])->name('articles.approve');
+    Route::post('/blog/{article}/unpublish', [ArticleController::class, 'unpublish'])->name('articles.unpublish');
+    Route::delete('/blog/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
 
     Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
     Route::get('/acquisitions/{product}', [AcquisitionController::class, 'show'])->name('acquisitions.show');

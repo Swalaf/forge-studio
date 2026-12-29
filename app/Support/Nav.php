@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AcquisitionBid;
 use App\Models\AcquisitionOffer;
+use App\Models\Article;
 use App\Models\Product;
 use App\Models\ProductVersion;
 use App\Models\Review;
@@ -34,6 +35,7 @@ class Nav
                     self::item('growth', 'Growth & traffic', 'admin.growth.index', '↗', $active),
                     self::item('leads', 'Leads', 'admin.leads.index', '☻', $active),
                     self::item('emails', 'Email marketing', 'admin.emails.index', '✉', $active),
+                    self::item('blog', 'Blog & keywords', 'admin.articles.index', '✎', $active, Article::where('status', 'draft')->count() ?: null),
                     self::item('review', 'Review queue', 'admin.review.index', '✓', $active, $reviewCount ?: null),
                     self::item('products', 'Products', 'admin.products.index', '▤', $active),
                     self::item('pricing', 'Countdown pricing', 'admin.pricing.edit', '⏱', $active),
