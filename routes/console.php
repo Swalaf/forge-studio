@@ -25,3 +25,6 @@ Schedule::command('blog:write-draft')->everyFiveMinutes()->withoutOverlapping(15
 
 // Latest videos of the channels added in Admin → YouTube.
 Schedule::command('videos:sync')->twiceDaily(6, 18)->withoutOverlapping();
+
+// Each tracked page is opened about once a week.
+Schedule::command('backlinks:check')->dailyAt('04:00')->withoutOverlapping();

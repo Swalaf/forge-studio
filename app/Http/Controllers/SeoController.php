@@ -50,7 +50,7 @@ class SeoController extends Controller
             $urls[] = ['loc' => route('acquisitions.show', $listing), 'lastmod' => $listing->updated_at?->toAtomString(), 'priority' => '0.5', 'changefreq' => 'weekly'];
         }
 
-        foreach (['tools.index', ...($this->articles()->isEmpty() ? [] : ['blog.index', 'compare.index'])] as $page) {
+        foreach (['tools.index', 'partners', ...($this->articles()->isEmpty() ? [] : ['blog.index', 'compare.index'])] as $page) {
             $urls[] = ['loc' => route($page), 'priority' => '0.6', 'changefreq' => 'weekly'];
         }
         foreach (array_keys(FreeTools::ALL) as $tool) {
@@ -127,6 +127,7 @@ class SeoController extends Controller
         $out[] = '- [Browse the marketplace]('.route('market.browse').'): all scripts, filter by category, search.';
         $out[] = '- [Projects for sale]('.route('acquisitions.index').'): whole software projects available to acquire.';
         $out[] = '- [Hire the studio]('.route('hire-us').'): custom development requests.';
+        $out[] = '- [Partner programme]('.route('partners').'): commission rates and terms for people who recommend our scripts.';
         $out[] = '';
         $out[] = '## For developers';
         $out[] = '';

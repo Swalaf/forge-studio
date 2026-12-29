@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthorController;
+use App\Http\Controllers\Admin\BacklinkController;
 use App\Http\Controllers\Admin\BundleController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\CouponController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\GrowthController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\OutreachController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PricingCountdownController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReviewQueueController;
 use App\Http\Controllers\Admin\ServiceRequestController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SubmissionController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\VideoController;
 use App\Http\Controllers\InstallationManagementController;
@@ -50,6 +53,23 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/youtube/{video}', [VideoController::class, 'edit'])->name('videos.edit');
     Route::put('/youtube/{video}', [VideoController::class, 'update'])->name('videos.update');
     Route::post('/youtube/{video}/article', [VideoController::class, 'createArticle'])->name('videos.article');
+
+    Route::get('/outreach', [OutreachController::class, 'index'])->name('outreach.index');
+    Route::post('/outreach', [OutreachController::class, 'store'])->name('outreach.store');
+    Route::get('/outreach/{contact}', [OutreachController::class, 'show'])->name('outreach.show');
+    Route::put('/outreach/{contact}', [OutreachController::class, 'update'])->name('outreach.update');
+    Route::delete('/outreach/{contact}', [OutreachController::class, 'destroy'])->name('outreach.destroy');
+    Route::post('/outreach/{contact}/draft', [OutreachController::class, 'draft'])->name('outreach.draft');
+    Route::put('/outreach/messages/{message}', [OutreachController::class, 'updateMessage'])->name('outreach.message');
+    Route::post('/outreach/messages/{message}/sent', [OutreachController::class, 'markSent'])->name('outreach.sent');
+
+    Route::get('/backlinks', [BacklinkController::class, 'index'])->name('backlinks.index');
+    Route::post('/backlinks', [BacklinkController::class, 'store'])->middleware('throttle:30,1')->name('backlinks.store');
+    Route::post('/backlinks/{backlink}/check', [BacklinkController::class, 'check'])->middleware('throttle:30,1')->name('backlinks.check');
+    Route::delete('/backlinks/{backlink}', [BacklinkController::class, 'destroy'])->name('backlinks.destroy');
+
+    Route::get('/listings', [SubmissionController::class, 'index'])->name('submissions.index');
+    Route::put('/listings/{place}', [SubmissionController::class, 'update'])->name('submissions.update');
 
     Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
     Route::get('/acquisitions/{product}', [AcquisitionController::class, 'show'])->name('acquisitions.show');

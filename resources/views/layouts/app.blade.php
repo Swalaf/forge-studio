@@ -147,6 +147,7 @@
                 <a href="{{ route('tools.index') }}">Free tools</a>
                 <a href="{{ route('blog.index') }}">Blog</a>
                 <a href="{{ route('compare.index') }}">Comparisons</a>
+                <a href="{{ route('partners') }}">Partner programme</a>
             </div>
             <div class="footer-col">
                 <div class="footer-col-title">Account</div>
