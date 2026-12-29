@@ -162,7 +162,7 @@
         </div>
         <div class="footer-bottom">
             <span>© {{ now()->year }} Forge Studio. All rights reserved.</span>
-            <span><button type="button" data-consent-open style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Cookie settings</button> · Built with Laravel.</span>
+            <span>@foreach (\App\Models\LegalPage::published() as $legalSlug => $legalTitle)<a href="{{ route('legal.show', $legalSlug) }}" style="color:inherit">{{ $legalTitle }}</a> · @endforeach<button type="button" data-consent-open style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Cookie settings</button> · Built with Laravel.</span>
         </div>
         <p class="sm-credit" style="margin:12px 0 0;padding:0;text-align:center;font-size:13px;line-height:1.6">Built by <a style="display:inline;margin:0;padding:0;color:inherit;text-decoration:underline" href="https://swiftmynd.top" target="_blank" rel="noopener">Swiftmynd Technologies Ltd</a> · <a style="display:inline;margin:0;padding:0;color:inherit;text-decoration:underline" href="https://play.google.com/store/apps/developer?id=Deepmynd+Technologies+Ltd" target="_blank" rel="noopener">Apps</a> · <a style="display:inline;margin:0;padding:0;color:inherit;text-decoration:underline" href="https://wa.me/2347011401387" target="_blank" rel="noopener">Hire me</a></p>
     </div>

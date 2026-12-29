@@ -8,6 +8,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DeveloperDocsController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MarketController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\ReviewController;
@@ -39,6 +40,7 @@ Route::get('/compare', [BlogController::class, 'comparisons'])->name('compare.in
 Route::get('/compare/{article:slug}', [BlogController::class, 'show'])->name('compare.show');
 
 Route::get('/partners', PartnerController::class)->name('partners');
+Route::get('/legal/{slug}', LegalPageController::class)->name('legal.show');
 Route::get('/v/{video}', VideoLinkController::class)->whereNumber('video')->name('videos.go');
 
 Route::get('/tools', [ToolController::class, 'index'])->name('tools.index');
