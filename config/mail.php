@@ -70,6 +70,17 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
+        // Messages to businesses go through their own mailbox, so spam complaints never slow down receipts.
+        'outreach' => [
+            'transport' => 'smtp',
+            'scheme' => env('OUTREACH_MAIL_SCHEME'),
+            'host' => env('OUTREACH_MAIL_HOST'),
+            'port' => env('OUTREACH_MAIL_PORT', 465),
+            'username' => env('OUTREACH_MAIL_USERNAME'),
+            'password' => env('OUTREACH_MAIL_PASSWORD'),
+            'timeout' => 20,
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
@@ -109,6 +120,8 @@ return [
     | used globally for all emails that are sent by your application.
     |
     */
+
+    'outreach_from' => env('OUTREACH_MAIL_FROM', env('OUTREACH_MAIL_USERNAME')),
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),

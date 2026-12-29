@@ -1,0 +1,277 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ProspectEmail;
+use App\Models\Lead;
+use App\Models\Product;
+use App\Models\Prospect;
+use App\Models\ProspectMessage;
+use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\SequenceEmail;
+use App\Services\Prospects\ProspectSender;
+use App\Services\Prospects\ProspectWriter;
+use App\Support\LeadOffer;
+use App\Support\ProspectSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class ProspectTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::preventStrayRequests();
+        Mail::fake();
+        // A Tuesday, 11:00 in Lagos.
+        $this->travelTo('2027-01-05 10:00:00');
+        // Tests must not depend on DNS.
+        $this->app->bind(ProspectSender::class, fn ($app) => new class($app->make(ProspectWriter::class)) extends ProspectSender
+        {
+            protected function acceptsMail(string $domain): bool
+            {
+                return $domain !== 'dead.example';
+            }
+        });
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => 'admin']);
+    }
+
+    /** @param  list<array<string, string>>  $places */
+    private function find(array $places): void
+    {
+        Http::fake(['*' => Http::response(['elements' => array_map(fn (array $tags, int $id) => ['type' => 'node', 'id' => $id + 1, 'tags' => $tags], $places, array_keys($places))])]);
+        $this->artisan('prospects:find', ['--now' => true])->assertSuccessful();
+    }
+
+    private function shop(string $email = 'info@bright.example'): Prospect
+    {
+        $this->find([['name' => 'Bright Foods', 'shop' => 'supermarket', 'email' => $email]]);
+
+        return Prospect::where('email', $email)->sole();
+    }
+
+    private function switchOn(int $limit = 10): void
+    {
+        config(['mail.mailers.outreach.host' => 'mail.example', 'mail.outreach_from' => 'hello@outreach.example']);
+        Setting::put('postal_address', '1 Market Road, Lagos');
+        LeadOffer::forget();
+        $this->actingAs($this->admin())->put(route('admin.prospects.settings'), ['send_enabled' => 1, 'daily_limit' => $limit])->assertSessionHasNoErrors();
+    }
+
+    private function approve(Prospect $prospect): void
+    {
+        $this->actingAs($this->admin())->post(route('admin.prospects.approve'), ['messages' => $prospect->messages()->pluck('id')->all()])->assertSessionHasNoErrors();
+    }
+
+    public function test_it_drafts_one_matching_message_per_business_and_contacts_nobody(): void
+    {
+        $this->find([
+            ['name' => 'Bright Foods', 'shop' => 'supermarket', 'email' => ' Info@Bright.example; second@bright.example', 'website' => 'javascript:alert(1)'],
+            ['name' => 'Bright Foods 2', 'shop' => 'supermarket', 'contact:email' => 'info@bright.example'],
+            ['name' => 'Coin Cafe', 'amenity' => 'restaurant', 'payment:bitcoin' => 'yes', 'email' => 'coin@cafe.example'],
+            ['name' => 'Embassy', 'office' => 'diplomatic', 'email' => 'visa@embassy.example'],
+            ['name' => 'Bad address', 'shop' => 'supermarket', 'email' => 'not-an-email'],
+            ['shop' => 'supermarket', 'email' => 'noname@bright.example'],
+        ]);
+
+        $this->assertSame(['info@bright.example' => 'springhire', 'coin@cafe.example' => 'swiftaza'], Prospect::pluck('app', 'email')->all());
+        $this->assertNull(Prospect::first()->website);
+        $this->assertStringContainsString('Does Bright Foods ever need a driver', ProspectMessage::first()->body);
+        $this->assertSame(0, ProspectMessage::whereNotNull('approved_at')->count());
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_known_people_are_never_added(): void
+    {
+        Lead::create(['email' => 'left@example.com', 'origin' => 'unsubscribe', 'unsubscribed_at' => now()]);
+        User::factory()->create(['email' => 'buyer@example.com']);
+        $this->find([['name' => 'A', 'shop' => 'supermarket', 'email' => 'left@example.com'], ['name' => 'B', 'shop' => 'supermarket', 'email' => 'buyer@example.com']]);
+
+        $this->assertSame(0, Prospect::count());
+    }
+
+    public function test_a_script_is_only_pitched_while_it_is_on_sale_and_at_its_real_price(): void
+    {
+        $school = ['name' => 'Hope School', 'amenity' => 'school', 'email' => 'office@hope.example'];
+        $this->find([$school]);
+        $this->assertSame(0, Prospect::count());
+
+        Product::create(['author_id' => User::factory()->create(['role' => 'author'])->id, 'title' => 'SwiftLms', 'slug' => 'swiftlms', 'price_cents' => 2000, 'status' => 'live']);
+        $this->find([$school]);
+        $this->assertStringContainsString('one-time purchase of $20', ProspectMessage::sole()->body);
+        $this->assertStringContainsString('/market/swiftlms?utm_source=outreach', ProspectMessage::sole()->body);
+    }
+
+    public function test_the_weekly_search_stays_off_until_switched_on_and_a_busy_source_is_not_an_empty_one(): void
+    {
+        Http::fake(['*' => Http::response(['elements' => [], 'remark' => 'runtime error'])]);
+        $this->artisan('prospects:find')->assertSuccessful();
+        Http::assertNothingSent();
+
+        Setting::put(ProspectSettings::FIND, '1');
+        $this->artisan('prospects:find')->assertFailed();
+    }
+
+    public function test_nothing_is_sent_without_approval_or_while_switched_off(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->artisan('prospects:send');
+        Mail::assertNothingOutgoing();
+
+        $this->approve($prospect);
+        Setting::put(ProspectSettings::SEND, '0');
+        $this->artisan('prospects:send');
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_an_approved_message_is_sent_once_with_address_and_unsubscribe(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+
+        Mail::assertSentCount(1);
+        Mail::assertSent(ProspectEmail::class, function (ProspectEmail $mail) {
+            $mail->assertSeeInText('1 Market Road, Lagos')->assertSeeInText(SequenceEmail::unsubscribeUrl('info@bright.example'));
+
+            return $mail->hasTo('info@bright.example') && $mail->hasFrom('hello@outreach.example', 'SpringHire') && $mail->mailer === 'outreach'
+                && str_contains($mail->headers()->text['List-Unsubscribe'], 'unsubscribe');
+        });
+        $this->assertSame(['contacted', '2027-01-12'], [$prospect->fresh()->status, $prospect->fresh()->follow_up_on->toDateString()]);
+    }
+
+    public function test_sending_cannot_be_switched_on_before_the_mailbox_and_address_exist(): void
+    {
+        $this->actingAs($this->admin())->put(route('admin.prospects.settings'), ['send_enabled' => 1, 'daily_limit' => 10])->assertSessionHasErrors('send_enabled');
+        $this->put(route('admin.prospects.settings'), ['daily_limit' => 500])->assertSessionHasErrors('daily_limit');
+    }
+
+    #[DataProvider('quietTimes')]
+    public function test_it_only_sends_in_office_hours(string $time): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        $this->travelTo($time);
+        $this->artisan('prospects:send');
+        Mail::assertNothingOutgoing();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function quietTimes(): array
+    {
+        return ['before nine' => ['2027-01-05 07:59:00'], 'after five' => ['2027-01-05 16:00:00'], 'Saturday' => ['2027-01-09 10:00:00']];
+    }
+
+    public function test_it_stops_at_the_daily_limit(): void
+    {
+        $this->find([['name' => 'One', 'shop' => 'supermarket', 'email' => 'a@one.example'], ['name' => 'Two', 'shop' => 'supermarket', 'email' => 'b@two.example']]);
+        $this->switchOn(1);
+        Prospect::all()->each(fn (Prospect $prospect) => $this->approve($prospect));
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+        Mail::assertSentCount(1);
+
+        $this->travel(1)->days();
+        $this->artisan('prospects:send');
+        Mail::assertSentCount(2);
+    }
+
+    public function test_unsubscribing_stops_everything_and_cannot_be_undone(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        $this->post(SequenceEmail::unsubscribeUrl($prospect->email))->assertOk();
+        $this->artisan('prospects:send');
+
+        Mail::assertNothingOutgoing();
+        $this->assertSame('do_not_contact', $prospect->fresh()->status);
+        $this->put(route('admin.prospects.status', $prospect), ['status' => 'new'])->assertStatus(409);
+    }
+
+    public function test_there_is_one_reminder_and_it_needs_approval_too(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        $this->artisan('prospects:send');
+
+        $this->travel(7)->days();
+        $this->artisan('prospects:send');
+        Mail::assertSentCount(1);
+        $this->assertSame(['pitch', 'follow_up'], $prospect->messages()->orderBy('id')->pluck('kind')->all());
+
+        $this->approve($prospect);
+        $this->artisan('prospects:send');
+        Mail::assertSentCount(2);
+        $this->travel(7)->days();
+        $this->artisan('prospects:send');
+        $this->assertSame(2, $prospect->messages()->count());
+    }
+
+    public function test_a_business_that_replied_gets_no_reminder(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        $this->artisan('prospects:send');
+        $this->put(route('admin.prospects.status', $prospect), ['status' => 'replied']);
+
+        $this->travel(7)->days();
+        $this->artisan('prospects:send');
+        $this->assertSame(1, $prospect->messages()->count());
+    }
+
+    public function test_changed_text_needs_a_new_approval_and_dead_addresses_are_skipped(): void
+    {
+        $prospect = $this->shop('info@dead.example');
+        $this->switchOn();
+        $this->approve($prospect);
+        $message = $prospect->messages()->sole();
+        $this->put(route('admin.prospects.message', $message), ['subject' => 'New', 'body' => 'New']);
+        $this->assertNull($message->fresh()->approved_at);
+
+        $this->put(route('admin.prospects.message', $message), ['subject' => 'New', 'body' => 'New', 'approve' => 1]);
+        $this->artisan('prospects:send');
+        Mail::assertNothingOutgoing();
+        $this->assertSame('skipped', $prospect->fresh()->status);
+    }
+
+    public function test_a_mail_error_pauses_sending(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        Mail::shouldReceive('mailer')->andThrow(new \RuntimeException('Login refused'));
+        $this->artisan('prospects:send');
+
+        $this->assertFalse(ProspectSettings::sending());
+        $this->assertNull($prospect->messages()->sole()->approved_at);
+        $this->actingAs($this->admin())->get(route('admin.prospects.index'))->assertOk()->assertSee('Login refused');
+    }
+
+    public function test_every_list_opens_for_the_admin_only(): void
+    {
+        $prospect = $this->shop();
+        $this->actingAs($this->admin())->get(route('admin.prospects.index'))->assertOk()->assertSee('Bright Foods');
+        $this->put(route('admin.prospects.status', $prospect), ['status' => 'skipped']);
+        foreach (['waiting', 'approved', 'sent', 'closed'] as $view) {
+            $this->get(route('admin.prospects.index', ['view' => $view, 'app' => 'springhire']))->assertOk();
+        }
+        $this->actingAs(User::factory()->create(['role' => 'customer']))->get(route('admin.prospects.index'))->assertForbidden();
+    }
+}

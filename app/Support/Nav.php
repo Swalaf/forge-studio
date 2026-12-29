@@ -39,6 +39,7 @@ class Nav
                     self::item('emails', 'Email marketing', 'admin.emails.index', '✉', $active),
                     self::item('blog', 'Blog & keywords', 'admin.articles.index', '✎', $active, Article::where('status', 'draft')->count() ?: null),
                     self::item('videos', 'YouTube', 'admin.videos.index', '▶', $active),
+                    self::item('prospects', 'Business leads', 'admin.prospects.index', '⌕', $active),
                     self::item('outreach', 'Outreach', 'admin.outreach.index', '✦', $active),
                     self::item('backlinks', 'Backlinks', 'admin.backlinks.index', '∞', $active),
                     self::item('submissions', 'Listings', 'admin.submissions.index', '☰', $active),
