@@ -164,6 +164,6 @@ class GrowthController extends Controller
 
     private function paidOrders(Carbon $since): Builder
     {
-        return Order::query()->where('status', 'paid')->where('paid_at', '>=', $since);
+        return Order::sales()->where('paid_at', '>=', $since);
     }
 }

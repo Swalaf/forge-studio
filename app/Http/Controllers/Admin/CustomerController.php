@@ -17,7 +17,7 @@ class CustomerController extends Controller
             'avatarKind' => 'person', 'avatarText' => $c->initials(),
             'title' => $c->company ?: $c->name, 'meta' => 'CUS-'.str_pad($c->id, 4, '0', STR_PAD_LEFT).' · '.($c->company ? 'business' : 'individual'),
             'b' => (string) $c->orders_count,
-            'c' => '$'.number_format($c->orders()->where('status', 'paid')->sum('total_cents') / 100, 0),
+            'c' => '$'.number_format($c->orders()->sales()->sum('total_cents') / 100, 0),
             'status' => 'Active', 'tone' => 'ok',
             'primary' => ['label' => 'Open', 'url' => route('admin.customers.show', $c)],
         ]);

@@ -69,7 +69,7 @@ class ReviewSubmitter
 
     public static function isPaid(?License $license): bool
     {
-        return $license?->orderItem?->order?->status === 'paid';
+        return $license?->orderItem?->order?->isSale() ?? false;
     }
 
     /** @param  array<string, mixed>  $data  validated against rules() */

@@ -20,8 +20,8 @@ class SaleController extends Controller
                 .($i->affiliate_cents ? ' · affiliate '.$i->affiliate_pct.'% ($'.number_format($i->affiliate_cents / 100, 2).')' : ''),
             'b' => $i->product?->title ?? $i->description,
             'c' => '$'.number_format($i->author_share_cents / 100, 2),
-            'status' => str($i->order->status)->headline(),
-            'tone' => match ($i->order->status) {
+            'status' => $i->order->is_test ? 'Test' : str($i->order->status)->headline(),
+            'tone' => $i->order->is_test ? 'info' : match ($i->order->status) {
                 'paid' => 'ok', 'refunded' => 'bad', default => 'wait'
             },
         ]);
@@ -30,8 +30,8 @@ class SaleController extends Controller
             'dashTitle' => 'Forge Market', 'dashSub' => 'Author workspace', 'navGroups' => Nav::author('sales'),
             'title' => 'Sales', 'subtitle' => 'Every transaction, its license type and your share.',
             'stats' => [
-                ['k' => 'Units (30d)', 'v' => (string) OrderItem::whereHas('product', fn ($q) => $q->where('author_id', Auth::id()))->where('created_at', '>=', now()->subDays(30))->count(), 'tone' => 'ok'],
-                ['k' => 'Your share (30d)', 'v' => '$'.number_format(OrderItem::whereHas('product', fn ($q) => $q->where('author_id', Auth::id()))->where('created_at', '>=', now()->subDays(30))->sum('author_share_cents') / 100, 0), 'tone' => 'ok'],
+                ['k' => 'Units (30d)', 'v' => (string) OrderItem::whereHas('product', fn ($q) => $q->where('author_id', Auth::id()))->whereHas('order', fn ($q) => $q->sales())->where('created_at', '>=', now()->subDays(30))->count(), 'tone' => 'ok'],
+                ['k' => 'Your share (30d)', 'v' => '$'.number_format(OrderItem::whereHas('product', fn ($q) => $q->where('author_id', Auth::id()))->whereHas('order', fn ($q) => $q->sales())->where('created_at', '>=', now()->subDays(30))->sum('author_share_cents') / 100, 0), 'tone' => 'ok'],
             ],
             'colA' => 'Order', 'colB' => 'Product', 'colC' => 'Your share',
             'rows' => $rows, 'pagination' => $items->links(),

@@ -21,9 +21,9 @@ class CouponController extends Controller
             'dashTitle' => 'Forge Admin', 'dashSub' => 'Owner console', 'navGroups' => Nav::admin('coupons'),
             'products' => Product::software()->live()->orderBy('title')->get(['id', 'title']),
             'coupons' => Coupon::with('product')
-                ->withCount(['orders as paid_count' => fn ($q) => $q->where('status', 'paid')])
-                ->withSum(['orders as revenue_cents' => fn ($q) => $q->where('status', 'paid')], 'total_cents')
-                ->withSum(['orders as given_cents' => fn ($q) => $q->where('status', 'paid')], 'discount_cents')
+                ->withCount(['orders as paid_count' => fn ($q) => $q->sales()])
+                ->withSum(['orders as revenue_cents' => fn ($q) => $q->sales()], 'total_cents')
+                ->withSum(['orders as given_cents' => fn ($q) => $q->sales()], 'discount_cents')
                 ->latest()->get(),
         ]);
     }

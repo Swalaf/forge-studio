@@ -16,7 +16,7 @@ class OverviewController extends Controller
 {
     public function __invoke(): View
     {
-        $revenue30d = Order::where('status', 'paid')->where('created_at', '>=', now()->subDays(30))->sum('total_cents');
+        $revenue30d = Order::sales()->where('created_at', '>=', now()->subDays(30))->sum('total_cents');
         $pendingReview = ProductVersion::where('status', 'pending')->count();
         $livePipeline = ServiceProject::whereIn('status', ['active', 'at_risk', 'launching'])->sum('value_cents');
         $openTickets = Ticket::whereIn('status', ['open', 'breaching'])->count();
