@@ -45,7 +45,8 @@ class AdminSalesCountTest extends TestCase
         $this->assertSame(['from' => 3, 'to' => 37], array_intersect_key((array) $log->meta, ['from' => 1, 'to' => 1]));
 
         auth()->logout();
-        $this->get(route('market.show', $product))->assertOk()->assertSee('38 sales');
+        $this->get(route('market.show', $product))->assertOk()->assertSee('38 sales')->assertSee('37 made directly before SwiftForge');
+        $this->get('/')->assertOk()->assertSee('37 of the sales were made directly before SwiftForge');
     }
 
     public function test_saving_without_the_field_keeps_the_count_and_negative_is_rejected(): void

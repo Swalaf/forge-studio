@@ -254,6 +254,16 @@ class Product extends Model
         return $this->sales_count >= MarketplaceStats::MIN_SHOWN ? number_format($this->sales_count).' sales' : null;
     }
 
+    /** Tells buyers how many of the sales were made directly, before the marketplace existed. */
+    public function directSalesLabel(): ?string
+    {
+        if (! $this->salesLabel() || ! $this->direct_sales_confirmed_at || ! $this->direct_sales_count) {
+            return null;
+        }
+
+        return ($this->direct_sales_count >= $this->sales_count ? 'All' : number_format($this->direct_sales_count)).' made directly before SwiftForge';
+    }
+
     public function isNewRelease(): bool
     {
         return $this->published_at?->gte(now()->subDays((int) ReviewSettings::get('badges.new_release.days'))) ?? false;
