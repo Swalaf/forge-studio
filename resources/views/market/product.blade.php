@@ -57,6 +57,8 @@
             <h2 style="font-size:22px;letter-spacing:-0.025em;font-weight:750;margin-bottom:12px">{{ $product->tagline }}</h2>
             <p style="font-size:15px;line-height:1.7;color:#4A5262;max-width:75ch;margin-bottom:24px;white-space:pre-line">{{ $product->description }}</p>
 
+            @if ($video)<div style="margin-bottom:24px;max-width:75ch"><x-video-player :video="$video" /></div>@endif
+
             @php $releases = $product->versions()->where('status', 'approved')->latest('id')->take(10)->get(); @endphp
             @if ($releases->isNotEmpty())
                 <div class="card card-pad" style="margin-bottom:24px">

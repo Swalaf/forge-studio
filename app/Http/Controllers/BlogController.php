@@ -35,7 +35,7 @@ class BlogController extends Controller
         if ($request->url() !== $article->url()) {
             return redirect()->to($article->url(), 301);
         }
-        $article->load('product.banner');
+        $article->load('product.banner', 'video');
 
         return view('blog.show', [
             'article' => $article,

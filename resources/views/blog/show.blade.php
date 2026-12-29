@@ -34,6 +34,7 @@
             @if ($published)
                 <p style="font-size:13px;color:var(--muted);margin-bottom:24px">Published <time datetime="{{ $article->publish_at->toDateString() }}">{{ $article->publish_at->format('d M Y') }}</time>@if (! $article->lastChangedAt()->isSameDay($article->publish_at)), updated {{ $article->lastChangedAt()->format('d M Y') }}@endif</p>
             @endif
+            @if ($article->video)<div style="margin-bottom:28px"><x-video-player :video="$article->video" /></div>@endif
             @if ($rows)
                 <div class="card table-scroll" style="margin-bottom:10px">
                     <table class="plain-table">

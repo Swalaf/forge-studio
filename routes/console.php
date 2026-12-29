@@ -22,3 +22,6 @@ Schedule::command('emails:send-due')->everyFifteenMinutes()->withoutOverlapping(
 
 // Writes at most one draft per run, only with an API key. Drafts always wait for approval.
 Schedule::command('blog:write-draft')->everyFiveMinutes()->withoutOverlapping(15)->runInBackground();
+
+// Latest videos of the channels added in Admin → YouTube.
+Schedule::command('videos:sync')->twiceDaily(6, 18)->withoutOverlapping();

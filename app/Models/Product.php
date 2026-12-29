@@ -144,6 +144,11 @@ class Product extends Model
         return $this->hasMany(Article::class);
     }
 
+    public function videos(): HasMany
+    {
+        return $this->hasMany(Video::class);
+    }
+
     public function licenses(): HasMany
     {
         return $this->hasMany(License::class);

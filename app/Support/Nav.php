@@ -36,6 +36,7 @@ class Nav
                     self::item('leads', 'Leads', 'admin.leads.index', '☻', $active),
                     self::item('emails', 'Email marketing', 'admin.emails.index', '✉', $active),
                     self::item('blog', 'Blog & keywords', 'admin.articles.index', '✎', $active, Article::where('status', 'draft')->count() ?: null),
+                    self::item('videos', 'YouTube', 'admin.videos.index', '▶', $active),
                     self::item('review', 'Review queue', 'admin.review.index', '✓', $active, $reviewCount ?: null),
                     self::item('products', 'Products', 'admin.products.index', '▤', $active),
                     self::item('pricing', 'Countdown pricing', 'admin.pricing.edit', '⏱', $active),

@@ -41,7 +41,7 @@ class TrackVisit
 
         return $request->isMethod('GET')
             && $request->route() !== null
-            && ! $request->routeIs('admin.*', 'author.*', 'account.*', 'seo.*', 'security.*', 'subscribe.*', 'unsubscribe', 'checkout.success', 'developers.licensing.client')
+            && ! $request->routeIs('admin.*', 'author.*', 'account.*', 'seo.*', 'videos.go', 'security.*', 'subscribe.*', 'unsubscribe', 'checkout.success', 'developers.licensing.client')
             && $response->getStatusCode() < 400
             && ! $request->ajax()
             && ! Str::contains((string) $request->header('Sec-Purpose', $request->header('Purpose', '')), 'prefetch')
