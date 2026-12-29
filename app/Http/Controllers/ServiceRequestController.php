@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\ServiceRequest;
+use App\Support\TrafficSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ServiceRequestController extends Controller
@@ -20,8 +22,8 @@ class ServiceRequestController extends Controller
             'project_type' => ['required', 'in:customization,installation,custom_build'],
             'budget_range' => ['nullable', 'string', 'max:100'],
             'message' => ['required', 'string', 'max:5000'],
-            'contact_name' => ['required_without:auth', 'nullable', 'string', 'max:255'],
-            'contact_email' => ['required_without:auth', 'nullable', 'email', 'max:255'],
+            'contact_name' => [Rule::requiredIf(auth()->guest()), 'nullable', 'string', 'max:255'],
+            'contact_email' => [Rule::requiredIf(auth()->guest()), 'nullable', 'email', 'max:255'],
         ]);
 
         ServiceRequest::create([
@@ -31,8 +33,8 @@ class ServiceRequestController extends Controller
             'project_type' => $data['project_type'],
             'budget_range' => $data['budget_range'] ?? null,
             'message' => $data['message'],
-        ]);
+        ] + TrafficSource::attributes($request));
 
-        return back()->with('status', 'Thanks — the studio will send a quote within 24 hours.');
+        return back()->with('ga_event', ['generate_lead', ['lead_type' => $data['project_type']]])->with('status', 'Thanks — the studio will send a quote within 24 hours.');
     }
 }

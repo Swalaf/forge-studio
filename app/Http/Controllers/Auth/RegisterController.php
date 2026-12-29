@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\TrafficSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,9 +40,12 @@ class RegisterController extends Controller
             'role' => $data['intended_role'] === 'author' ? 'author' : 'customer',
         ]);
 
+        $user->forceFill(TrafficSource::attributes($request))->save();
+
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended($user->isAuthor() ? route('author.overview') : route('account.overview'));
+        return redirect()->intended($user->isAuthor() ? route('author.overview') : route('account.overview'))
+            ->with('ga_event', ['sign_up', ['method' => 'email', 'account_type' => $user->role]]);
     }
 }

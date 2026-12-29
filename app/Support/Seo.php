@@ -14,6 +14,8 @@ class Seo
 {
     public const VERIFICATION_SETTING = 'google_site_verification';
 
+    public const BING_SETTING = 'bing_site_verification';
+
     public static function siteName(): string
     {
         return self::setting('site_name') ?: (string) config('app.name', 'Forge Market');
@@ -27,6 +29,11 @@ class Seo
     public static function verificationCode(): ?string
     {
         return self::cleanVerification(self::setting(self::VERIFICATION_SETTING));
+    }
+
+    public static function bingVerificationCode(): ?string
+    {
+        return self::cleanVerification(self::setting(self::BING_SETTING));
     }
 
     /** Accepts the bare code or the whole <meta name="google-site-verification" ...> tag Google shows. */
@@ -73,6 +80,7 @@ class Seo
             $all = Cache::rememberForever('seo.settings', fn () => [
                 'site_name' => Setting::get('site_name'),
                 self::VERIFICATION_SETTING => Setting::get(self::VERIFICATION_SETTING),
+                self::BING_SETTING => Setting::get(self::BING_SETTING),
             ]);
         } catch (\Throwable) {
             return null;

@@ -2,6 +2,9 @@
 
 use App\Http\Middleware\CaptureAffiliateReferral;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\TrackVisit;
+use App\Support\TrafficSource;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,7 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);
-        $middleware->web(append: [CaptureAffiliateReferral::class]);
+        $middleware->web(append: [CaptureAffiliateReferral::class, TrackVisit::class]);
+        // Runs around the sign-in check so guests sent to login still count, with their campaign.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: TrackVisit::class);
+        // Set by the cookie banner in the browser, so it arrives unencrypted.
+        $middleware->encryptCookies(except: [TrafficSource::CONSENT_COOKIE]);
         // Payment providers post here server-to-server with no CSRF token;
         // each controller verifies the provider's signature instead.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);

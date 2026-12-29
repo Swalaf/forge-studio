@@ -11,6 +11,7 @@ class ServiceRequest extends Model
     protected $fillable = [
         'customer_id', 'contact_name', 'contact_email', 'project_type',
         'budget_range', 'message', 'status',
+        'visit_id', 'traffic_source', 'traffic_medium', 'traffic_campaign', 'traffic_content',
     ];
 
     public function customer(): BelongsTo
