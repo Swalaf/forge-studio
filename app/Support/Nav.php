@@ -32,6 +32,8 @@ class Nav
                 'group' => 'Marketplace',
                 'items' => [
                     self::item('overview', 'Overview', 'admin.overview', '◎', $active),
+                    self::item('command', 'Command centre', 'admin.command.index', '⚑', $active),
+                    self::item('launch', 'Launch checklist', 'admin.launch.index', '☑', $active),
                     self::item('growth', 'Growth & traffic', 'admin.growth.index', '↗', $active),
                     self::item('leads', 'Leads', 'admin.leads.index', '☻', $active),
                     self::item('emails', 'Email marketing', 'admin.emails.index', '✉', $active),
@@ -72,6 +74,7 @@ class Nav
                 'items' => [
                     self::item('tickets', 'Support', 'admin.tickets.index', '✉', $active, $ticketCount ?: null),
                     self::item('content', 'Content', 'admin.content.edit', '▧', $active),
+                    self::item('legal', 'Legal pages', 'admin.legal.edit', '§', $active),
                     self::item('audit', 'Audit log', 'admin.audit.index', '≡', $active),
                     self::item('settings', 'Settings', 'admin.settings.edit', '⚙', $active),
                     self::item('security', 'Login & security', 'security.edit', '⚿', $active),

@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Setting;
 use App\Models\Visit;
+use App\Services\Growth\CommandCentre;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -28,3 +30,10 @@ Schedule::command('videos:sync')->twiceDaily(6, 18)->withoutOverlapping();
 
 // Each tracked page is opened about once a week.
 Schedule::command('backlinks:check')->dailyAt('04:00')->withoutOverlapping();
+
+// Lets the command centre notice when scheduled tasks stop.
+Schedule::call(fn () => Setting::put(CommandCentre::HEARTBEAT_SETTING, now()->toDateTimeString(), 'system'))->name('scheduler-heartbeat')->everyFiveMinutes();
+
+// Both go only to the admin who switched them on. 07:00 UTC is 08:00 in Lagos.
+Schedule::command('reports:owner')->hourlyAt(10)->withoutOverlapping();
+Schedule::command('reports:owner --weekly')->weeklyOn(1, '07:00')->withoutOverlapping();

@@ -135,6 +135,9 @@
                         <input type="checkbox" name="terms" value="1" required style="width:15px;height:15px;margin-top:2px;accent-color:oklch(0.52 0.17 268)">
                         <span id="terms-copy">I accept the terms of service and the refund policy.</span>
                     </label>
+                    @if ($policies = \App\Models\LegalPage::published())
+                        <p style="margin:0;font-size:12.5px;line-height:1.5">@foreach ($policies as $policySlug => $policyTitle)<a href="{{ route('legal.show', $policySlug) }}" target="_blank">{{ $policyTitle }}</a>{{ $loop->last ? '' : ' · ' }}@endforeach</p>
+                    @endif
                     <label style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#4A5262;line-height:1.5">
                         <input type="checkbox" name="marketing" value="1" @checked(old('marketing')) style="width:15px;height:15px;margin-top:2px;accent-color:oklch(0.52 0.17 268)">
                         <span>Email me tips and offers (optional).</span>

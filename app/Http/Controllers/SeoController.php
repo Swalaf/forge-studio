@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Bundle;
 use App\Models\Category;
+use App\Models\LegalPage;
 use App\Models\Product;
 use App\Support\FreeTools;
 use App\Support\Seo;
@@ -52,6 +53,9 @@ class SeoController extends Controller
 
         foreach (['tools.index', 'partners', ...($this->articles()->isEmpty() ? [] : ['blog.index', 'compare.index'])] as $page) {
             $urls[] = ['loc' => route($page), 'priority' => '0.6', 'changefreq' => 'weekly'];
+        }
+        foreach (array_keys(LegalPage::published()) as $slug) {
+            $urls[] = ['loc' => route('legal.show', $slug), 'priority' => '0.3', 'changefreq' => 'yearly'];
         }
         foreach (array_keys(FreeTools::ALL) as $tool) {
             $urls[] = ['loc' => route('tools.show', $tool), 'priority' => '0.7', 'changefreq' => 'monthly'];

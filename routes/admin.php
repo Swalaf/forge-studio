@@ -7,12 +7,14 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BacklinkController;
 use App\Http\Controllers\Admin\BundleController;
+use App\Http\Controllers\Admin\CommandCentreController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\GrowthController;
 use App\Http\Controllers\Admin\LeadController;
+use App\Http\Controllers\Admin\LegalPageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OutreachController;
@@ -53,6 +55,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/youtube/{video}', [VideoController::class, 'edit'])->name('videos.edit');
     Route::put('/youtube/{video}', [VideoController::class, 'update'])->name('videos.update');
     Route::post('/youtube/{video}/article', [VideoController::class, 'createArticle'])->name('videos.article');
+
+    Route::get('/command', [CommandCentreController::class, 'index'])->name('command.index');
+    Route::put('/command', [CommandCentreController::class, 'update'])->name('command.update');
+    Route::post('/command/report', [CommandCentreController::class, 'sendReport'])->middleware('throttle:5,1')->name('command.report');
+    Route::get('/launch', [CommandCentreController::class, 'launch'])->name('launch.index');
+
+    Route::get('/legal/{slug?}', [LegalPageController::class, 'edit'])->name('legal.edit');
+    Route::put('/legal/{slug}', [LegalPageController::class, 'update'])->name('legal.update');
 
     Route::get('/outreach', [OutreachController::class, 'index'])->name('outreach.index');
     Route::post('/outreach', [OutreachController::class, 'store'])->name('outreach.store');
