@@ -10,12 +10,14 @@
         $seoCanonical = trim($__env->yieldContent('canonical')) ?: e(url()->current());
         $seoImage = trim($__env->yieldContent('og_image'));
         $seoVerification = \App\Support\Seo::verificationCode();
+        $seoBing = \App\Support\Seo::bingVerificationCode();
     @endphp
     <title>{!! $seoTitle !!} | {{ $seoSite }}</title>
     <meta name="description" content="{!! $seoDescription !!}">
     <link rel="canonical" href="{!! $seoCanonical !!}">
     <meta name="robots" content="{!! trim($__env->yieldContent('robots')) ?: 'index, follow, max-image-preview:large' !!}">
     @if ($seoVerification)<meta name="google-site-verification" content="{{ $seoVerification }}">@endif
+    @if ($seoBing)<meta name="msvalidate.01" content="{{ $seoBing }}">@endif
     <meta property="og:site_name" content="{{ $seoSite }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:title" content="{!! $seoTitle !!}">
@@ -152,13 +154,14 @@
         </div>
         <div class="footer-bottom">
             <span>© {{ now()->year }} Forge Studio. All rights reserved.</span>
-            <span>Built with Laravel.</span>
+            <span><button type="button" data-consent-open style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Cookie settings</button> · Built with Laravel.</span>
         </div>
         <p class="sm-credit" style="margin:12px 0 0;padding:0;text-align:center;font-size:13px;line-height:1.6">Built by <a style="display:inline;margin:0;padding:0;color:inherit;text-decoration:underline" href="https://swiftmynd.top" target="_blank" rel="noopener">Swiftmynd Technologies Ltd</a> · <a style="display:inline;margin:0;padding:0;color:inherit;text-decoration:underline" href="https://play.google.com/store/apps/developer?id=Deepmynd+Technologies+Ltd" target="_blank" rel="noopener">Apps</a> · <a style="display:inline;margin:0;padding:0;color:inherit;text-decoration:underline" href="https://wa.me/2347011401387" target="_blank" rel="noopener">Hire me</a></p>
     </div>
 </footer>
 
 @include('partials.whatsapp-float')
+@include('partials.cookie-consent')
 
 @stack('scripts')
 </body>

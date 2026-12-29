@@ -31,6 +31,7 @@ class Nav
                 'group' => 'Marketplace',
                 'items' => [
                     self::item('overview', 'Overview', 'admin.overview', '◎', $active),
+                    self::item('growth', 'Growth & traffic', 'admin.growth.index', '↗', $active),
                     self::item('review', 'Review queue', 'admin.review.index', '✓', $active, $reviewCount ?: null),
                     self::item('products', 'Products', 'admin.products.index', '▤', $active),
                     self::item('pricing', 'Countdown pricing', 'admin.pricing.edit', '⏱', $active),

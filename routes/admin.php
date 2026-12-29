@@ -1,27 +1,30 @@
 <?php
 
-use App\Http\Controllers\Admin\AffiliateController;
-use App\Http\Controllers\InstallationManagementController;
 use App\Http\Controllers\Admin\AcquisitionController;
+use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\GrowthController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PayoutController;
+use App\Http\Controllers\Admin\PricingCountdownController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReviewQueueController;
 use App\Http\Controllers\Admin\ServiceRequestController;
-use App\Http\Controllers\Admin\PricingCountdownController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TicketController;
+use App\Http\Controllers\InstallationManagementController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/', OverviewController::class)->name('overview');
+
+    Route::get('/growth', GrowthController::class)->name('growth.index');
 
     Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
     Route::get('/acquisitions/{product}', [AcquisitionController::class, 'show'])->name('acquisitions.show');

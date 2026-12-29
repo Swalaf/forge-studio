@@ -19,5 +19,11 @@
     <div style="padding:14px 20px;display:flex;justify-content:space-between;font-weight:700">
         <span>Total</span><span>{{ $order->totalFormatted() }}</span>
     </div>
+    @if ($order->traffic_source)
+        <div style="padding:14px 20px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:14px;font-size:13px">
+            <span style="color:var(--muted)">Came from</span>
+            <span>{{ $order->traffic_source }} / {{ $order->traffic_medium }}{{ $order->traffic_campaign ? ' · '.$order->traffic_campaign : '' }}{{ $order->traffic_content ? ' · '.$order->traffic_content : '' }}</span>
+        </div>
+    @endif
 </div>
 @endsection

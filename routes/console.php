@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Visit;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -12,3 +13,6 @@ Schedule::command('android-builds:prune')->daily()->withoutOverlapping();
 
 // Catches Bachs payments whose webhook never arrived.
 Schedule::command('orders:reconcile-bachs --days=3')->everyFifteenMinutes()->withoutOverlapping();
+
+// Visit statistics are kept for 400 days.
+Schedule::command('model:prune', ['--model' => [Visit::class]])->daily()->withoutOverlapping();

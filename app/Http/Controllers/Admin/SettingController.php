@@ -22,6 +22,7 @@ class SettingController extends Controller
         'payout_threshold_cents' => 'Minimum payout amount (cents)',
         'google_analytics_id' => 'Google Analytics measurement ID',
         'google_site_verification' => 'Google Search Console verification code',
+        'bing_site_verification' => 'Bing Webmaster Tools verification code',
         'whatsapp_number' => 'WhatsApp number for enquiries',
     ];
 
@@ -42,12 +43,16 @@ class SettingController extends Controller
         $request->merge(['whatsapp_number' => $wa === '' ? null : (Contact::normalize($wa) ?? $wa)]);
         $verification = trim((string) $request->input('google_site_verification'));
         $request->merge(['google_site_verification' => $verification === '' ? null : (Seo::cleanVerification($verification) ?? $verification)]);
+        $bing = trim((string) $request->input('bing_site_verification'));
+        $request->merge(['bing_site_verification' => $bing === '' ? null : (Seo::cleanVerification($bing) ?? $bing)]);
         $request->validate([
+            'bing_site_verification' => ['nullable', 'regex:/^[A-Za-z0-9_\-]{10,100}$/'],
             'google_analytics_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
             'google_site_verification' => ['nullable', 'regex:/^[A-Za-z0-9_\-]{10,100}$/'],
             'whatsapp_number' => ['nullable', 'regex:/^\d{8,15}$/'],
         ], [
             'whatsapp_number.regex' => 'Enter a WhatsApp number such as 09017317245 or 2349017317245.',
+            'bing_site_verification.regex' => 'Paste the meta tag Bing Webmaster Tools gives you, or just the code inside content="…".',
             'google_site_verification.regex' => 'Paste the HTML tag Google Search Console gives you, or just the code inside content="…".',
             'google_analytics_id.regex' => 'Use the GA4 measurement ID that starts with G- (for example G-AB12CD34EF).',
         ]);

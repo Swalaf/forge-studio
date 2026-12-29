@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Models\License;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Affiliates\AffiliateService;
-use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Services\BachsClient;
 use App\Services\PaystackClient;
 use App\Services\RevenueSplit;
+use App\Support\TrafficSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -106,7 +107,7 @@ class CheckoutController extends Controller
             'subtotal_cents' => $totalCents,
             'tax_cents' => 0,
             'total_cents' => $totalCents,
-        ]);
+        ] + TrafficSource::attributes($request));
 
         $description = $product->title
             .($supportMonths ? ' + '.$supportMonths.' months support' : '')
@@ -165,7 +166,7 @@ class CheckoutController extends Controller
             'subtotal_cents' => $cents,
             'tax_cents' => 0,
             'total_cents' => $cents,
-        ]);
+        ] + TrafficSource::attributes($request));
 
         $description = $product->title.' — '.$months.' months support';
         $order->items()->create([

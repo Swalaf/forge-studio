@@ -19,6 +19,7 @@ class Order extends Model
         'order_number', 'customer_id', 'type', 'status', 'payment_method',
         'subtotal_cents', 'tax_cents', 'total_cents',
         'currency', 'payment_gateway', 'gateway_reference', 'paid_at',
+        'visit_id', 'traffic_source', 'traffic_medium', 'traffic_campaign', 'traffic_content',
     ];
 
     protected function casts(): array
