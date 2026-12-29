@@ -16,12 +16,13 @@ class ReviewController extends Controller
             'body' => ['required', 'string', 'max:3000'],
         ]);
 
-        Review::create([
-            'product_id' => $product->id,
-            'customer_id' => $request->user()->id,
-            'rating' => $data['rating'],
-            'body' => $data['body'],
-        ]);
+        // Only buyers can review, once each; posting again updates their review.
+        abort_unless($request->user()->licenses()->where('product_id', $product->id)->exists(), 403, 'Only buyers of this script can review it.');
+
+        Review::updateOrCreate(
+            ['product_id' => $product->id, 'customer_id' => $request->user()->id],
+            ['rating' => $data['rating'], 'body' => $data['body']],
+        );
 
         $product->update([
             'rating_count' => $product->reviews()->count(),

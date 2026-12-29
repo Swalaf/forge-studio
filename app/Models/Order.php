@@ -20,6 +20,7 @@ class Order extends Model
         'subtotal_cents', 'tax_cents', 'total_cents',
         'currency', 'payment_gateway', 'gateway_reference', 'paid_at',
         'visit_id', 'traffic_source', 'traffic_medium', 'traffic_campaign', 'traffic_content',
+        'coupon_id', 'coupon_code', 'discount_cents', 'bundle_id',
     ];
 
     protected function casts(): array
@@ -39,9 +40,25 @@ class Order extends Model
         return $this->belongsTo(User::class, 'customer_id');
     }
 
+    public function bundle(): BelongsTo
+    {
+        return $this->belongsTo(Bundle::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /** Explains the saving on receipts, e.g. "Includes $10 off with code LAUNCH". */
+    public function discountNote(): ?string
+    {
+        if (! $this->discount_cents) {
+            return null;
+        }
+
+        return 'Includes '.Product::money($this->discount_cents).' off'
+            .($this->coupon_code ? ' with code '.$this->coupon_code : ' as a bundle');
     }
 
     public function totalFormatted(): string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,6 +22,7 @@ class MarketController extends Controller
             'popular' => $popular,
             'releases' => $releases,
             'categories' => $categories,
+            'averageRating' => Product::where('rating_count', '>', 0)->avg('rating_avg'),
             'totalLive' => Product::software()->live()->count(),
         ]);
     }
@@ -56,11 +58,16 @@ class MarketController extends Controller
         ]);
     }
 
-    public function show(Product $product): View
+    public function show(Request $request, Product $product): View
     {
         abort_unless($product->status === 'live' && $product->listing_type === 'software', 404);
 
         $product->increment('view_count');
+
+        // Coupon links (?coupon=CODE) carry the code through to checkout.
+        if (is_string($request->query('coupon')) && $linked = Coupon::findByCode($request->query('coupon'))) {
+            $request->session()->put('coupon', $linked->code);
+        }
         $product->load(['author', 'category', 'banner']);
         $reviews = $product->reviews()->where('status', 'published')->with('customer')->latest()->take(10)->get();
 
@@ -75,6 +82,11 @@ class MarketController extends Controller
             'product' => $product,
             'reviews' => $reviews,
             'ratingBars' => $ratingBars,
+            'verifiedBuyerIds' => $product->licenses()->whereIn('customer_id', $reviews->pluck('customer_id'))->pluck('customer_id')->all(),
+            'canReview' => (bool) $request->user()?->licenses()->where('product_id', $product->id)->exists(),
+            'recentPurchases' => $product->recentPurchases(),
+            'coupon' => Coupon::advertisedFor($product),
+            'bundles' => $product->bundles()->live()->with('products')->get()->filter->isAvailable()->values(),
             'related' => Product::live()->where('category_id', $product->category_id)
                 ->where('id', '!=', $product->id)->take(4)->get(),
         ]);

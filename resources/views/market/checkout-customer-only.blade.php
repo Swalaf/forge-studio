@@ -20,10 +20,10 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <input type="hidden" name="next" value="{{ route('checkout.create', $product, false) }}">
+                <input type="hidden" name="next" value="{{ $checkoutPath }}">
                 <button class="btn btn-dark">Sign out and continue as a customer</button>
             </form>
-            <a href="{{ route('market.show', $product) }}" class="btn btn-outline">Back to {{ $product->title }}</a>
+            <a href="{{ $backUrl }}" class="btn btn-outline">Back to {{ $product->title }}</a>
         </div>
     </div>
 </div>

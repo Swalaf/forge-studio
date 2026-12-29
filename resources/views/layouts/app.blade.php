@@ -131,6 +131,7 @@
             <div class="footer-col">
                 <div class="footer-col-title">Marketplace</div>
                 <a href="{{ route('market.browse') }}">Browse all products</a>
+                <a href="{{ route('bundles.index') }}">Bundles</a>
                 <a href="{{ route('acquisitions.index') }}">Buy one-time projects</a>
                 <a href="{{ route('market.browse') }}">Studio originals</a>
                 <a href="{{ route('hire-us') }}">Hire the studio</a>

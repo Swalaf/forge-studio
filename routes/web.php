@@ -4,12 +4,13 @@ use App\Http\Controllers\AcquisitionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DeveloperDocsController;
 use App\Http\Controllers\MarketController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SeoController;
-use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
@@ -22,6 +23,9 @@ Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
 Route::get('/market', [MarketController::class, 'browse'])->name('market.browse');
 Route::get('/market/{product:slug}', [MarketController::class, 'show'])->name('market.show');
+
+Route::get('/bundles', [BundleController::class, 'index'])->name('bundles.index');
+Route::get('/bundles/{bundle:slug}', [BundleController::class, 'show'])->name('bundles.show');
 
 Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
 Route::get('/acquisitions/{product:slug}', [AcquisitionController::class, 'show'])->name('acquisitions.show');
@@ -47,6 +51,9 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/market/{product:slug}/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
     Route::post('/market/{product:slug}/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/market/{product:slug}/coupon', [CheckoutController::class, 'coupon'])->middleware('throttle:20,1')->name('checkout.coupon');
+    Route::get('/bundles/{bundle:slug}/checkout', [CheckoutController::class, 'createBundle'])->name('bundles.checkout');
+    Route::post('/bundles/{bundle:slug}/checkout', [CheckoutController::class, 'storeBundle'])->name('bundles.checkout.store');
 });
 
 Route::middleware(['auth', 'role:customer'])->group(function () {

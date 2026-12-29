@@ -35,6 +35,8 @@ class Nav
                     self::item('review', 'Review queue', 'admin.review.index', '✓', $active, $reviewCount ?: null),
                     self::item('products', 'Products', 'admin.products.index', '▤', $active),
                     self::item('pricing', 'Countdown pricing', 'admin.pricing.edit', '⏱', $active),
+                    self::item('coupons', 'Coupons', 'admin.coupons.index', '✂', $active),
+                    self::item('bundles', 'Bundles', 'admin.bundles.index', '⧉', $active),
                     self::item('acquisitions', 'Project sales', 'admin.acquisitions.index', '⬡', $active, $acquisitionCount ?: null),
                     self::item('authors', 'Authors', 'admin.authors.index', '◈', $active),
                     self::item('customers', 'Customers', 'admin.customers.index', '◫', $active),
