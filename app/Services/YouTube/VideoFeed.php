@@ -4,6 +4,7 @@ namespace App\Services\YouTube;
 
 use App\Models\Video;
 use App\Models\VideoChannel;
+use App\Services\Growth\DeveloperCredibility;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -49,6 +50,7 @@ class VideoFeed
             $new += $video->wasRecentlyCreated ? 1 : 0;
         }
 
+        DeveloperCredibility::started($channel->youtube_id, (string) $feed->published);
         $channel->forceFill(['name' => Str::limit((string) $feed->title, 150, ''), 'synced_at' => now(), 'sync_error' => null])->save();
 
         return $new;

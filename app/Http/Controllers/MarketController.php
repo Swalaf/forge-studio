@@ -5,11 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Models\Review;
+use App\Services\Growth\DeveloperCredibility;
+use App\Services\Reviews\MarketplaceStats;
+use App\Services\Reviews\ReviewStats;
+use App\Services\Reviews\ReviewSubmitter;
+use App\Support\ReviewSettings;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class MarketController extends Controller
 {
+    public function __construct(private DeveloperCredibility $credibility) {}
+
     public function home(): View
     {
         $featured = Product::software()->live()->where('is_featured', true)->with('author', 'banner')->latest('published_at')->take(3)->get();
@@ -22,9 +32,25 @@ class MarketController extends Controller
             'popular' => $popular,
             'releases' => $releases,
             'categories' => $categories,
-            'averageRating' => Product::where('rating_count', '>', 0)->avg('rating_avg'),
+            'marketplace' => MarketplaceStats::all(),
+            'testimonials' => ReviewSettings::get('show_testimonials') ? $this->testimonials() : collect(),
+            'credibility' => ReviewSettings::get('show_developers') ? $this->credibility->all() : null,
             'totalLive' => Product::software()->live()->count(),
         ]);
+    }
+
+    /**
+     * Featured reviews first, then the newest. A low rating is not left out.
+     *
+     * @return Collection<int, Review>
+     */
+    private function testimonials(): Collection
+    {
+        $ids = Cache::remember('home.testimonials', now()->addHour(), fn () => Review::published()
+            ->whereHas('product', fn ($query) => $query->software()->live())
+            ->orderByDesc('is_featured')->orderByRaw('coalesce(reviewed_on, published_at) desc')->limit(9)->pluck('id')->all());
+
+        return Review::published()->with('product', 'customer')->findMany($ids)->sortBy(fn (Review $review) => array_search($review->id, $ids, true))->values();
     }
 
     public function browse(Request $request): View
@@ -43,7 +69,7 @@ class MarketController extends Controller
         match ($sort) {
             'newest' => $query->latest('published_at'),
             'price_low' => $query->orderByRaw(...Product::currentPriceSql()),
-            'top_rated' => $query->orderByDesc('rating_avg'),
+            'top_rated' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
             default => $query->orderByDesc('sales_count'),
         };
 
@@ -69,21 +95,15 @@ class MarketController extends Controller
             $request->session()->put('coupon', $linked->code);
         }
         $product->load(['author', 'category', 'banner']);
-        $reviews = $product->reviews()->where('status', 'published')->with('customer')->latest()->take(10)->get();
-
-        $ratingBars = [];
-        for ($star = 5; $star >= 1; $star--) {
-            $count = $product->reviews()->where('status', 'published')->where('rating', $star)->count();
-            $pct = $product->rating_count ? round($count / $product->rating_count * 100) : 0;
-            $ratingBars[] = ['stars' => $star, 'pct' => $pct];
-        }
+        $user = $request->user();
 
         return view('market.product', [
             'product' => $product,
-            'reviews' => $reviews,
-            'ratingBars' => $ratingBars,
-            'verifiedBuyerIds' => $product->licenses()->whereIn('customer_id', $reviews->pluck('customer_id'))->pluck('customer_id')->all(),
-            'canReview' => (bool) $request->user()?->licenses()->where('product_id', $product->id)->exists(),
+            'reviews' => ReviewController::listFor($product, $request),
+            'summary' => ReviewStats::for($product->id),
+            'seoReviews' => $product->reviews()->published()->whereNotNull('rating')->whereIn('source', Review::WRITTEN_HERE)->with('customer')->latest('published_at')->take(5)->get(),
+            'canReview' => $user?->isCustomer() && ReviewSubmitter::licenceFor($user, $product) !== null,
+            'myReview' => $user ? $product->reviews()->with('media')->where('customer_id', $user->id)->first() : null,
             'recentPurchases' => $product->recentPurchases(),
             'coupon' => Coupon::advertisedFor($product),
             'bundles' => $product->bundles()->live()->with('products')->get()->filter->isAvailable()->values(),

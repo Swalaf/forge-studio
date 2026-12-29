@@ -34,6 +34,7 @@ class DownloadController extends Controller
             'dashTitle' => 'Forge Market', 'dashSub' => 'Customer account', 'navGroups' => Nav::account('downloads'),
             'title' => 'Downloads', 'subtitle' => 'Latest builds and versions for everything you own.',
             'stats' => [['k' => 'Licenses', 'v' => (string) $licenses->total(), 'tone' => 'ok']],
+            'showReviewPrompt' => true,
             'colA' => 'Product', 'colB' => 'Version', 'colC' => 'License',
             'rows' => $rows, 'pagination' => $licenses->links(),
         ]);

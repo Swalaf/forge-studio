@@ -16,7 +16,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'password', 'role', 'company', 'country',
         'author_tier', 'commission_pct', 'standing', 'payout_method',
-        'two_factor_enabled', 'author_application_status', 'author_application_note',
+        'two_factor_enabled', 'wants_review_emails', 'author_application_status', 'author_application_note',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -27,6 +27,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_enabled' => 'boolean',
+            'wants_review_emails' => 'boolean',
             'commission_pct' => 'integer',
         ];
     }

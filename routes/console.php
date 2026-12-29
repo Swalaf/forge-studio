@@ -37,3 +37,12 @@ Schedule::call(fn () => Setting::put(CommandCentre::HEARTBEAT_SETTING, now()->to
 // Both go only to the admin who switched them on. 07:00 UTC is 08:00 in Lagos.
 Schedule::command('reports:owner')->hourlyAt(10)->withoutOverlapping();
 Schedule::command('reports:owner --weekly')->weeklyOn(1, '07:00')->withoutOverlapping();
+
+// Asks nobody until review requests are switched on in Admin → Review requests, or a campaign is started there.
+Schedule::command('reviews:request')->everyFifteenMinutes()->withoutOverlapping();
+
+// Ratings and sales are updated as things happen; this repairs anything that was missed.
+Schedule::command('reviews:refresh-stats')->dailyAt('03:30')->withoutOverlapping();
+
+// Imports, their AI checks and review emails. One short run a minute needs no separate worker on the server.
+Schedule::command('queue:work --queue=reviews --stop-when-empty --max-time=50 --timeout=80 --memory=192')->everyMinute()->withoutOverlapping(5)->runInBackground();

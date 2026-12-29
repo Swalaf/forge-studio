@@ -14,6 +14,10 @@
     <x-stat-grid :stats="$stats" />
 @endif
 
+@if (!empty($showReviewPrompt))
+    <x-review-prompt />
+@endif
+
 @if (isset($kanban))
     <div class="kanban">
         @foreach ($kanban as $col)

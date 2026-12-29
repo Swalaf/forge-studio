@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Notifications\PaymentNotCompleted;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\BachsClient;
+use App\Services\Reviews\MarketplaceStats;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -76,6 +77,7 @@ class BachsWebhookController extends Controller
             return;
         }
 
+        MarketplaceStats::refreshForOrder($order);
         $paidOut = app(AffiliateService::class)->reverseForOrder($order);
         AuditLog::record('order.refunded', $order, [
             'gateway' => 'bachs', 'event_id' => $payload['id'] ?? null, 'affiliate_commissions_already_paid' => $paidOut,

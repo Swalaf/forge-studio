@@ -28,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
 
+        RateLimiter::for('reviews', fn (Request $request) => [
+            Limit::perMinute(10)->by('min|'.($request->user()?->id ?? $request->ip())),
+            Limit::perDay(40)->by('day|'.($request->user()?->id ?? $request->ip())),
+        ]);
+
         RateLimiter::for('license-api', fn (Request $request) => [
             Limit::perMinute((int) config('licensing.rate_limit_per_ip', 60))->by('ip|'.$request->ip()),
             Limit::perMinute((int) config('licensing.rate_limit_per_key', 20))

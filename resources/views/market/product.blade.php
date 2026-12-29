@@ -13,7 +13,7 @@
 @push('jsonld')
 @php
     $seoApp = array_filter([
-        '@type' => 'SoftwareApplication',
+        '@type' => ['Product', 'SoftwareApplication'],
         'name' => $product->title,
         'description' => \App\Support\Seo::describe($product->description, $product->tagline),
         'url' => route('market.show', $product),
@@ -22,13 +22,23 @@
         'applicationSubCategory' => $product->category?->name,
         'operatingSystem' => 'Linux, Windows (PHP web server)',
         'softwareVersion' => $product->current_version,
+        'sku' => $product->slug,
+        'brand' => ['@type' => 'Brand', 'name' => $product->is_studio_original ? \App\Support\Seo::siteName() : ($product->author?->name ?? \App\Support\Seo::siteName())],
         'author' => $product->author ? ['@type' => 'Person', 'name' => $product->author->name] : null,
         'offers' => ['@type' => 'Offer', 'price' => number_format($seoPrice, 2, '.', ''), 'priceCurrency' => 'USD',
             'availability' => 'https://schema.org/InStock', 'url' => route('market.show', $product)]
             + ($product->priceEndsAt() ? ['priceValidUntil' => $product->priceEndsAt()->toDateString()] : []),
-        'aggregateRating' => (int) $product->rating_count > 0
-            ? ['@type' => 'AggregateRating', 'ratingValue' => round((float) $product->rating_avg, 1), 'ratingCount' => (int) $product->rating_count, 'bestRating' => 5, 'worstRating' => 1]
+        'aggregateRating' => $summary['site_ratings'] > 0
+            ? ['@type' => 'AggregateRating', 'ratingValue' => $summary['site_average'], 'ratingCount' => $summary['site_ratings'], 'bestRating' => 5, 'worstRating' => 1]
             : null,
+        'review' => $seoReviews->map(fn ($review) => array_filter([
+            '@type' => 'Review',
+            'author' => ['@type' => 'Person', 'name' => $review->authorName()],
+            'datePublished' => $review->shownDate()?->toDateString(),
+            'name' => $review->title,
+            'reviewBody' => $review->body,
+            'reviewRating' => ['@type' => 'Rating', 'ratingValue' => $review->rating, 'bestRating' => 5, 'worstRating' => 1],
+        ]))->all(),
     ]);
     $seoCrumbs = ['@type' => 'BreadcrumbList', 'itemListElement' => array_values(array_filter([
         ['@type' => 'ListItem', 'position' => 1, 'name' => 'Marketplace', 'item' => route('market.browse')],
@@ -55,6 +65,12 @@
 
         <div style="padding:26px 0 0">
             <h2 style="font-size:22px;letter-spacing:-0.025em;font-weight:750;margin-bottom:12px">{{ $product->tagline }}</h2>
+            @if ($product->highlight_body)
+                <div class="highlight">
+                    <div class="highlight-mark" aria-hidden="true">✦</div>
+                    <div>@if ($product->highlight_title)<h3>{{ $product->highlight_title }}</h3>@endif<p>{{ $product->highlight_body }}</p></div>
+                </div>
+            @endif
             <p style="font-size:15px;line-height:1.7;color:#4A5262;max-width:75ch;margin-bottom:24px;white-space:pre-line">{{ $product->description }}</p>
 
             @if ($video)<div style="margin-bottom:24px;max-width:75ch"><x-video-player :video="$video" /></div>@endif
@@ -97,82 +113,20 @@
                     </div>
                 </div>
             @endif
-
-            <div class="card card-pad" style="margin-bottom:14px">
-                <div style="display:flex;gap:28px;align-items:center;margin-bottom:14px">
-                    <div style="text-align:center;padding-right:28px;border-right:1px solid var(--border-soft)">
-                        <div style="font-size:42px;font-weight:800;letter-spacing:-0.03em">{{ number_format($product->rating_avg, 1) }}</div>
-                        <div class="mono" style="font-size:11px;color:var(--muted-2);margin-top:4px">{{ $product->rating_count }} reviews</div>
-                    </div>
-                    <div style="flex:1;display:grid;gap:7px">
-                        @foreach ($ratingBars as $b)
-                            <div style="display:flex;align-items:center;gap:12px">
-                                <span class="mono" style="font-size:11.5px;color:var(--muted);width:14px">{{ $b['stars'] }}</span>
-                                <div style="flex:1;height:7px;border-radius:99px;background:var(--border-soft);overflow:hidden"><div style="width:{{ $b['pct'] }}%;height:100%;background:#0B0F19"></div></div>
-                                <span class="mono" style="font-size:11.5px;color:var(--muted-2);width:38px;text-align:right">{{ $b['pct'] }}%</span>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                @auth
-                    @if ($canReview)
-                        <form method="POST" action="{{ route('reviews.store', $product) }}" style="border-top:1px solid var(--border-soft);padding-top:14px;display:grid;gap:10px">
-                            @csrf
-                            <div class="field">
-                                <label>Your rating</label>
-                                <select name="rating" required>
-                                    <option value="5">★★★★★ 5</option>
-                                    <option value="4">★★★★ 4</option>
-                                    <option value="3">★★★ 3</option>
-                                    <option value="2">★★ 2</option>
-                                    <option value="1">★ 1</option>
-                                </select>
-                            </div>
-                            <div class="field"><label>Review</label><textarea name="body" rows="3" required></textarea></div>
-                            <button type="submit" class="btn btn-dark" style="justify-self:start">Post review</button>
-                        </form>
-                    @endif
-                @endauth
-            </div>
-
-            <div style="display:grid;gap:12px">
-                @forelse ($reviews as $review)
-                    <div class="card card-pad">
-                        <div style="display:flex;gap:12px;align-items:center">
-                            <div class="dt-avatar">{{ $review->customer->initials() }}</div>
-                            <div style="flex:1">
-                                <div style="font-size:14px;font-weight:650">{{ $review->customer->name }} @if (in_array($review->customer_id, $verifiedBuyerIds, true))<x-pill tone="ok">Verified buyer</x-pill>@endif</div>
-                                <div class="mono" style="font-size:11px;color:var(--muted-2);margin-top:2px">{{ $review->created_at->format('d M Y') }}</div>
-                            </div>
-                            <div style="font-size:13px;font-weight:700">★ {{ $review->rating }}</div>
-                        </div>
-                        <p style="margin-top:12px;font-size:13.5px;line-height:1.65;color:#4A5262">{{ $review->body }}</p>
-                        @if ($review->reply_body)
-                            <div style="margin-top:12px;padding:12px;background:var(--border-soft);border-radius:12px;font-size:13px;color:#4A5262">
-                                <strong>Author reply:</strong> {{ $review->reply_body }}
-                            </div>
-                        @endif
-                    </div>
-                @empty
-                    <p style="color:var(--muted)">No reviews yet — be the first.</p>
-                @endforelse
-            </div>
         </div>
     </div>
 
     <aside style="display:grid;gap:14px;flex:1 1 320px;min-width:0">
         <div class="card card-pad">
-            @if ($product->is_studio_original)
-                <span class="pill" style="background:#0B0F19;color:#fff">Studio original</span>
-            @endif
+            <x-product-badges :product="$product" :limit="4" />
             <h1 style="margin:14px 0 0;font-size:clamp(21px,2.6vw,26px);line-height:1.2;letter-spacing:-0.03em;font-weight:800">{{ $product->title }}</h1>
-            <div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted)">
-                @if ($product->rating_count)
-                    <span style="color:var(--ink);font-weight:700">★ {{ number_format($product->rating_avg, 1) }}</span>
-                    <span>{{ $product->rating_count }} reviews</span> ·
+            <div class="rating-line" style="margin-top:10px">
+                @if ($summary['ratings'])
+                    <a href="#reviews" class="rating-link"><x-stars :rating="$summary['average']" size="16" /><strong>{{ number_format($summary['average'], 1) }}</strong><span>{{ number_format($summary['ratings']) }} {{ Str::plural('rating', $summary['ratings']) }}</span></a>
+                @else
+                    <a href="#reviews" class="rating-link"><span class="rating-alt">{{ $summary['reviews'] ? 'Read what customers say' : 'Be the first to review' }}</span></a>
                 @endif
-                <span>{{ $product->sales_count }} sales</span>
+                @if ($product->salesLabel())<span>· {{ $product->salesLabel() }}</span>@endif
             </div>
             <div style="display:flex;align-items:baseline;gap:10px;margin:20px 0 4px">
                 <span style="font-size:38px;font-weight:800;letter-spacing:-0.035em">{{ $product->priceFormatted() }}</span>
@@ -262,5 +216,6 @@
         </div>
     </aside>
 </div>
+<div class="container">@include('market.partials.reviews')</div>
 <div style="height:60px"></div>
 @endsection

@@ -50,7 +50,7 @@
         <div style="display:flex;gap:26px;flex-wrap:wrap">
             <div class="auth-stat"><div class="v">{{ number_format(\App\Models\User::where('role', 'customer')->count()) }}</div><div class="k">Accounts</div></div>
             <div class="auth-stat"><div class="v">{{ number_format(\App\Models\User::where('role', 'author')->count()) }}</div><div class="k">Authors</div></div>
-            @if ($averageRating = \App\Models\Product::where('rating_count', '>', 0)->avg('rating_avg'))
+            @if ($averageRating = \App\Services\Reviews\MarketplaceStats::all()['average'])
                 <div class="auth-stat"><div class="v">{{ number_format($averageRating, 1) }}★</div><div class="k">Avg rating</div></div>
             @endif
         </div>

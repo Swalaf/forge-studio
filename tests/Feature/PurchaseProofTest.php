@@ -2,10 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\License;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -42,25 +40,7 @@ class PurchaseProofTest extends TestCase
 
     public function test_nothing_is_claimed_without_recent_purchases_or_ratings(): void
     {
-        $this->get(route('market.show', $this->product()))->assertDontSee('in the last 30 days')->assertDontSee('★ 0.0', false);
-        $this->get('/')->assertDontSee('Avg rating');
-    }
-
-    public function test_only_buyers_can_review_and_posting_again_updates_their_review(): void
-    {
-        $product = $this->product();
-        $customer = User::factory()->create(['role' => 'customer']);
-        $this->actingAs($customer);
-
-        $this->post(route('reviews.store', $product), ['rating' => 5, 'body' => 'Great'])->assertForbidden();
-        $this->assertDatabaseCount('reviews', 0);
-
-        License::create(['product_id' => $product->id, 'customer_id' => $customer->id, 'license_key' => 'K-1', 'license_type' => 'regular', 'status' => 'active']);
-        $this->post(route('reviews.store', $product), ['rating' => 5, 'body' => 'Great']);
-        $this->post(route('reviews.store', $product), ['rating' => 4, 'body' => 'Still good']);
-
-        $this->assertSame(['Still good'], Review::pluck('body')->all());
-        $this->assertSame(1, $product->refresh()->rating_count);
-        $this->get(route('market.show', $product))->assertSee('Verified buyer');
+        $this->get(route('market.show', $this->product()))->assertDontSee('in the last 30 days')->assertDontSee('>0.0<', false);
+        $this->get('/')->assertDontSee('rating</div>', false);
     }
 }

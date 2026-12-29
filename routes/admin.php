@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CommandCentreController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerReviewController;
 use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\GrowthController;
 use App\Http\Controllers\Admin\LeadController;
@@ -23,7 +24,10 @@ use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PricingCountdownController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\ReviewImportController;
 use App\Http\Controllers\Admin\ReviewQueueController;
+use App\Http\Controllers\Admin\ReviewRequestController;
+use App\Http\Controllers\Admin\ReviewSettingController;
 use App\Http\Controllers\Admin\ServiceRequestController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SubmissionController;
@@ -47,6 +51,40 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/blog/{article}/approve', [ArticleController::class, 'approve'])->name('articles.approve');
     Route::post('/blog/{article}/unpublish', [ArticleController::class, 'unpublish'])->name('articles.unpublish');
     Route::delete('/blog/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+
+    Route::get('/customer-reviews', [CustomerReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/customer-reviews/bulk', [CustomerReviewController::class, 'bulk'])->name('reviews.bulk');
+    Route::get('/customer-reviews/export', [CustomerReviewController::class, 'export'])->name('reviews.export');
+    Route::get('/customer-reviews/analytics', [CustomerReviewController::class, 'analytics'])->name('reviews.analytics');
+    Route::get('/customer-reviews/settings', [ReviewSettingController::class, 'edit'])->name('review-settings.edit');
+    Route::put('/customer-reviews/settings', [ReviewSettingController::class, 'update'])->name('review-settings.update');
+    Route::get('/customer-reviews/sales', [ReviewSettingController::class, 'sales'])->name('sales-figures.index');
+
+    Route::get('/customer-reviews/imports', [ReviewImportController::class, 'index'])->name('review-imports.index');
+    Route::post('/customer-reviews/imports', [ReviewImportController::class, 'store'])->middleware('throttle:20,1')->name('review-imports.store');
+    Route::get('/customer-reviews/imports/template', [ReviewImportController::class, 'template'])->name('review-imports.template');
+    Route::get('/customer-reviews/imports/{import}', [ReviewImportController::class, 'show'])->name('review-imports.show');
+    Route::delete('/customer-reviews/imports/{import}', [ReviewImportController::class, 'destroy'])->name('review-imports.destroy');
+    Route::post('/customer-reviews/imports/{import}/rows', [ReviewImportController::class, 'bulk'])->name('review-imports.bulk');
+    Route::put('/customer-reviews/imports/{import}/rows/{row}', [ReviewImportController::class, 'updateRow'])->name('review-imports.rows.update');
+
+    Route::get('/customer-reviews/requests', [ReviewRequestController::class, 'index'])->name('review-requests.index');
+    Route::put('/customer-reviews/requests', [ReviewRequestController::class, 'update'])->name('review-requests.update');
+    Route::post('/customer-reviews/requests/test', [ReviewRequestController::class, 'test'])->middleware('throttle:10,1')->name('review-requests.test');
+    Route::post('/customer-reviews/campaigns', [ReviewRequestController::class, 'storeCampaign'])->name('review-requests.campaigns.store');
+    Route::get('/customer-reviews/campaigns/{campaign}', [ReviewRequestController::class, 'campaign'])->name('review-requests.campaign');
+    Route::post('/customer-reviews/campaigns/{campaign}/start', [ReviewRequestController::class, 'startCampaign'])->name('review-requests.campaigns.start');
+    Route::delete('/customer-reviews/campaigns/{campaign}', [ReviewRequestController::class, 'destroyCampaign'])->name('review-requests.campaigns.destroy');
+    Route::post('/customer-reviews/requests/{reviewRequest}/stop', [ReviewRequestController::class, 'stop'])->name('review-requests.stop');
+    Route::post('/customer-reviews/requests/{reviewRequest}/whatsapp', [ReviewRequestController::class, 'whatsapp'])->name('review-requests.whatsapp');
+
+    Route::get('/customer-reviews/{review}', [CustomerReviewController::class, 'show'])->whereNumber('review')->name('reviews.show');
+    Route::put('/customer-reviews/{review}', [CustomerReviewController::class, 'update'])->whereNumber('review')->name('reviews.update');
+    Route::post('/customer-reviews/{review}/publish', [CustomerReviewController::class, 'publish'])->name('reviews.publish');
+    Route::post('/customer-reviews/{review}/reject', [CustomerReviewController::class, 'reject'])->name('reviews.reject');
+    Route::post('/customer-reviews/{review}/reply', [CustomerReviewController::class, 'reply'])->name('reviews.reply');
+    Route::post('/customer-reviews/{review}/feature', [CustomerReviewController::class, 'feature'])->name('reviews.feature');
+    Route::post('/customer-reviews/{review}/reports', [CustomerReviewController::class, 'resolveReports'])->name('reviews.reports.resolve');
 
     Route::get('/youtube', [VideoController::class, 'index'])->name('videos.index');
     Route::post('/youtube', [VideoController::class, 'store'])->name('videos.store');
