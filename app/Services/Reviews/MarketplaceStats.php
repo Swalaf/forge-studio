@@ -99,7 +99,7 @@ class MarketplaceStats
         return array_map(fn (string $key) => ['key' => $key, 'label' => self::BADGES[$key][0], 'tone' => self::BADGES[$key][1]], array_slice($keys, 0, $limit));
     }
 
-    /** @return array{total_sales: int, average: ?float, ratings: int, badges: array<int, list<string>>} */
+    /** @return array{total_sales: int, direct_sales: int, average: ?float, ratings: int, badges: array<int, list<string>>} */
     public static function all(): array
     {
         return Cache::remember(self::CACHE_KEY, now()->addMinutes(10), function (): array {
@@ -108,6 +108,7 @@ class MarketplaceStats
 
             return [
                 'total_sales' => (int) $products->sum('sales_count'),
+                'direct_sales' => (int) $products->whereNotNull('direct_sales_confirmed_at')->sum('direct_sales_count'),
                 'average' => $ratings ? round($products->sum(fn (Product $product) => $product->rating_avg * $product->rating_count) / $ratings, 1) : null,
                 'ratings' => $ratings,
                 'badges' => self::allBadges($products),

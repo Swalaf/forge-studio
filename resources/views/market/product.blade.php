@@ -127,6 +127,7 @@
                     <a href="#reviews" class="rating-link"><span class="rating-alt">{{ $summary['reviews'] ? 'Read what customers say' : 'Be the first to review' }}</span></a>
                 @endif
                 @if ($product->salesLabel())<span>· {{ $product->salesLabel() }}</span>@endif
+                @if ($product->directSalesLabel())<span>· {{ $product->directSalesLabel() }}</span>@endif
             </div>
             <div style="display:flex;align-items:baseline;gap:10px;margin:20px 0 4px">
                 <span style="font-size:38px;font-weight:800;letter-spacing:-0.035em">{{ $product->priceFormatted() }}</span>
