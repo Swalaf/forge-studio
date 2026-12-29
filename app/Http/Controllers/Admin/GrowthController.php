@@ -47,7 +47,7 @@ class GrowthController extends Controller
         $averageOrder = $paidOrders ? $revenueCents / $paidOrders / 100 : null;
         $conversion = $visits ? $attributedOrders / $visits * 100 : null;
 
-        $orderValue = (float) ($input['order_value'] ?? round($averageOrder ?? $this->averagePrice(), 2));
+        $orderValue = (float) ($input['order_value'] ?? round($averageOrder ?? $this->typicalPrice(), 2));
         $hasReliableRate = $visits >= self::MIN_VISITS_FOR_RATE && $conversion > 0;
         $rate = (float) ($input['conversion'] ?? ($hasReliableRate ? max(0.01, round($conversion, 2)) : self::DEFAULT_CONVERSION_PCT));
 
@@ -139,11 +139,12 @@ class GrowthController extends Controller
         }, [5000, 10000]);
     }
 
-    private function averagePrice(): float
+    /** The median, so one very expensive product does not make the target look easy. */
+    private function typicalPrice(): float
     {
         $prices = Product::software()->live()->get()->map(fn (Product $product) => $product->currentPriceCents());
 
-        return max(1, ($prices->avg() ?? 2000) / 100);
+        return max(1, ($prices->median() ?? 2000) / 100);
     }
 
     private function visits(Carbon $since): Builder

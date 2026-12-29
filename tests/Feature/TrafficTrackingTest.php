@@ -208,6 +208,16 @@ class TrafficTrackingTest extends TestCase
         ]);
     }
 
+    public function test_target_starts_from_the_typical_price_before_any_sales(): void
+    {
+        foreach ([2000, 5500, 75000] as $cents) {
+            Product::create(['author_id' => User::factory()->create(['role' => 'author'])->id, 'title' => 'P'.$cents, 'slug' => 'p'.$cents, 'price_cents' => $cents, 'status' => 'live']);
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.growth.index'))
+            ->assertViewHas('orderValue', 55.0)->assertViewHas('conversion', 1.0);
+    }
+
     public function test_growth_dashboard_is_admin_only(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'customer']))->get(route('admin.growth.index'))->assertForbidden();
