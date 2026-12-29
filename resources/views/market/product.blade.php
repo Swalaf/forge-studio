@@ -114,7 +114,7 @@
                 </div>
 
                 @auth
-                    @if (auth()->user()->isCustomer())
+                    @if ($canReview)
                         <form method="POST" action="{{ route('reviews.store', $product) }}" style="border-top:1px solid var(--border-soft);padding-top:14px;display:grid;gap:10px">
                             @csrf
                             <div class="field">
@@ -140,7 +140,7 @@
                         <div style="display:flex;gap:12px;align-items:center">
                             <div class="dt-avatar">{{ $review->customer->initials() }}</div>
                             <div style="flex:1">
-                                <div style="font-size:14px;font-weight:650">{{ $review->customer->name }}</div>
+                                <div style="font-size:14px;font-weight:650">{{ $review->customer->name }} @if (in_array($review->customer_id, $verifiedBuyerIds, true))<x-pill tone="ok">Verified buyer</x-pill>@endif</div>
                                 <div class="mono" style="font-size:11px;color:var(--muted-2);margin-top:2px">{{ $review->created_at->format('d M Y') }}</div>
                             </div>
                             <div style="font-size:13px;font-weight:700">★ {{ $review->rating }}</div>
@@ -166,8 +166,11 @@
             @endif
             <h1 style="margin:14px 0 0;font-size:clamp(21px,2.6vw,26px);line-height:1.2;letter-spacing:-0.03em;font-weight:800">{{ $product->title }}</h1>
             <div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted)">
-                <span style="color:var(--ink);font-weight:700">★ {{ number_format($product->rating_avg, 1) }}</span>
-                <span>{{ $product->rating_count }} reviews</span> · <span>{{ $product->sales_count }} sales</span>
+                @if ($product->rating_count)
+                    <span style="color:var(--ink);font-weight:700">★ {{ number_format($product->rating_avg, 1) }}</span>
+                    <span>{{ $product->rating_count }} reviews</span> ·
+                @endif
+                <span>{{ $product->sales_count }} sales</span>
             </div>
             <div style="display:flex;align-items:baseline;gap:10px;margin:20px 0 4px">
                 <span style="font-size:38px;font-weight:800;letter-spacing:-0.035em">{{ $product->priceFormatted() }}</span>
@@ -187,7 +190,18 @@
                     @if ($product->offersInstallation()) Installation service ${{ number_format($product->installation_fee_cents / 100, 2) }}@endif
                 </div>
             @endif
-            <a href="{{ route('checkout.create', $product) }}" class="btn btn-dark btn-block" style="height:50px;margin-top:18px">Buy now — {{ $product->priceFormatted() }}</a>
+            @if ($recentPurchases['count'])
+                <div style="font-size:12.5px;font-weight:600;color:var(--ok-text);margin-top:10px">Bought {{ $recentPurchases['count'] }} {{ Str::plural('time', $recentPurchases['count']) }} in the last 30 days, most recently {{ $recentPurchases['last_at']->diffForHumans() }}</div>
+            @endif
+            @if ($coupon)
+                @php $couponLeft = $coupon->usesLeft(); @endphp
+                <div style="margin-top:14px;border:1px dashed var(--accent);background:var(--accent-soft-bg);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5">
+                    <strong>{{ $coupon->label() }}{{ $coupon->first_purchase_only ? ' your first purchase' : '' }}</strong> with code <strong class="mono">{{ $coupon->code }}</strong>.
+                    @if ($coupon->ends_at) Ends {{ $coupon->ends_at->format('d M Y, H:i') }} UTC.@endif
+                    @if ($couponLeft !== null) {{ $couponLeft }} {{ Str::plural('use', $couponLeft) }} left.@endif
+                </div>
+            @endif
+            <a href="{{ route('checkout.create', ['product' => $product] + ($coupon ? ['coupon' => $coupon->code] : [])) }}" class="btn btn-dark btn-block" style="height:50px;margin-top:18px">Buy now — {{ $product->priceFormatted() }}</a>
             @if ($product->demo_url)
                 <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px" target="_blank" rel="noopener">Live demo ↗</a>
             @endif
@@ -204,6 +218,12 @@
                 </div>
             @endif
         </div>
+        @foreach ($bundles as $bundle)
+            <a href="{{ route('bundles.show', $bundle) }}" class="card card-pad" style="display:grid;gap:6px;color:inherit">
+                <div style="font-weight:720">Save {{ \App\Models\Product::money($bundle->savingCents()) }} with {{ $bundle->title }}</div>
+                <div style="font-size:13px;color:var(--muted)">{{ $bundle->products->pluck('title')->join(', ', ' and ') }} for {{ \App\Models\Product::money($bundle->price_cents) }}</div>
+            </a>
+        @endforeach
         @if ($product->affiliate_pct > 0 && ! $product->isAcquisition())
             <div class="card card-pad" style="display:grid;gap:8px">
                 <div style="font-weight:720">Earn {{ $product->affiliate_pct }}% by sharing this script</div>

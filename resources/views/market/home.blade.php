@@ -33,7 +33,9 @@
                 <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
                     <div><div style="font-size:26px;font-weight:800">{{ $totalLive }}</div><div class="eyebrow">Products</div></div>
                     <div><div style="font-size:26px;font-weight:800">{{ number_format(\App\Models\License::count()) }}</div><div class="eyebrow">Licenses sold</div></div>
-                    <div><div style="font-size:26px;font-weight:800">{{ number_format(\App\Models\Product::avg('rating_avg') ?? 0, 1) }}★</div><div class="eyebrow">Avg rating</div></div>
+                    @if ($averageRating)
+                        <div><div style="font-size:26px;font-weight:800">{{ number_format($averageRating, 1) }}★</div><div class="eyebrow">Avg rating</div></div>
+                    @endif
                 </div>
                 <div style="background:#fff;border-radius:20px;padding:20px;color:#0B0F19">
                     <div class="eyebrow eyebrow-accent">Studio service</div>
@@ -89,7 +91,7 @@
                     </div>
                     <div style="text-align:right">
                         <div style="font-size:14.5px;font-weight:750">@if ($product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $product->regularPriceFormatted() }}</span>@endif{{ $product->priceFormatted() }}</div>
-                        <div style="font-size:11.5px;color:var(--muted)">★ {{ number_format($product->rating_avg, 1) }}</div>
+                        @if ($product->rating_count)<div style="font-size:11.5px;color:var(--muted)">★ {{ number_format($product->rating_avg, 1) }}</div>@endif
                     </div>
                 </a>
             @empty

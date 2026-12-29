@@ -77,8 +77,8 @@ class TrackVisit
     private function markStage(Request $request, array $current): void
     {
         $column = match (true) {
-            $request->routeIs('market.show', 'acquisitions.show') => 'product_viewed_at',
-            $request->routeIs('checkout.create') => 'checkout_started_at',
+            $request->routeIs('market.show', 'acquisitions.show', 'bundles.show') => 'product_viewed_at',
+            $request->routeIs('checkout.create', 'bundles.checkout') => 'checkout_started_at',
             default => null,
         };
 

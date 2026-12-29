@@ -5,6 +5,7 @@ Disallow: /author
 Disallow: /account
 Disallow: /checkout/
 Disallow: /market/*/checkout
+Disallow: /bundles/*/checkout
 Disallow: /webhooks/
 Disallow: /api/
 

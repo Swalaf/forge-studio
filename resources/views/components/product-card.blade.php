@@ -13,7 +13,7 @@
         <div class="product-cat">{{ $product->category?->name ?? 'Uncategorized' }}</div>
         <div class="product-title">{{ $product->title }}</div>
         <div class="product-foot">
-            <span><strong style="color:var(--ink)">★ {{ number_format($product->rating_avg, 1) }}</strong> &nbsp; {{ $product->sales_count }} sales</span>
+            <span>@if ($product->rating_count)<strong style="color:var(--ink)">★ {{ number_format($product->rating_avg, 1) }}</strong> &nbsp; @endif{{ $product->sales_count }} sales</span>
             <span class="product-price">
                 @if ($product->onSale())<span class="price-was" style="font-size:12px;margin-right:4px">{{ $product->regularPriceFormatted() }}</span>@endif{{ $product->priceFormatted() }}
             </span>

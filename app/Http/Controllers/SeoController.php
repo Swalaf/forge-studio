@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bundle;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\Seo;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 
 /**
  * Machine-readable files for search engines and AI assistants:
@@ -38,12 +40,22 @@ class SeoController extends Controller
             ];
         }
 
+        foreach ($this->bundles() as $bundle) {
+            $urls[] = ['loc' => route('bundles.show', $bundle), 'lastmod' => $bundle->updated_at?->toAtomString(), 'priority' => '0.7', 'changefreq' => 'weekly'];
+        }
+
         foreach (Product::acquisition()->live()->where(fn ($q) => $q->whereNull('acquisition_status')->orWhere('acquisition_status', '!=', 'sold'))->get() as $listing) {
             $urls[] = ['loc' => route('acquisitions.show', $listing), 'lastmod' => $listing->updated_at?->toAtomString(), 'priority' => '0.5', 'changefreq' => 'weekly'];
         }
 
         return response()->view('seo.sitemap', ['urls' => $urls])
             ->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    /** @return Collection<int, Bundle> */
+    private function bundles(): Collection
+    {
+        return once(fn () => Bundle::live()->with('products')->get()->filter->isAvailable()->values());
     }
 
     public function llms(): Response
@@ -64,6 +76,14 @@ class SeoController extends Controller
             $out[] = $line;
         }
         $out[] = '';
+        if ($this->bundles()->isNotEmpty()) {
+            $out[] = '## Bundles';
+            $out[] = '';
+            foreach ($this->bundles() as $bundle) {
+                $out[] = "- [{$bundle->title}](".route('bundles.show', $bundle).'): '.$bundle->products->pluck('title')->join(', ', ' and ').' for '.Product::money($bundle->price_cents).' (USD), '.Product::money($bundle->savingCents()).' less than buying them separately.';
+            }
+            $out[] = '';
+        }
         $out[] = '## Key pages';
         $out[] = '';
         $out[] = '- [Browse the marketplace]('.route('market.browse').'): all scripts, filter by category, search.';

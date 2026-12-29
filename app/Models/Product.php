@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -115,6 +117,26 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Paid orders for this script in the last 30 days, counted from real
+     * payments rather than the editable sales figure.
+     *
+     * @return array{count: int, last_at: ?Carbon}
+     */
+    public function recentPurchases(): array
+    {
+        $paidAt = Order::where('status', 'paid')->where('paid_at', '>=', now()->subDays(30))
+            ->whereHas('items', fn (Builder $q) => $q->where('product_id', $this->id)->where('kind', 'product'))
+            ->latest('paid_at')->pluck('paid_at');
+
+        return ['count' => $paidAt->count(), 'last_at' => $paidAt->first()];
+    }
+
+    public function bundles(): BelongsToMany
+    {
+        return $this->belongsToMany(Bundle::class);
     }
 
     public function licenses(): HasMany
@@ -264,7 +286,7 @@ class Product extends Model
     }
 
     /** When the current price ends (the countdown target), if it ends. */
-    public function priceEndsAt(): ?\Illuminate\Support\Carbon
+    public function priceEndsAt(): ?Carbon
     {
         return match ($this->pricePhase()) {
             'anchor' => $this->anchor_ends_at,
@@ -339,8 +361,8 @@ class Product extends Model
     {
         $now = now();
         $started = '(promo_starts_at IS NULL OR promo_starts_at <= ?)';
-        $anchor = "anchor_price_cents IS NOT NULL AND anchor_price_cents < price_cents AND (anchor_ends_at IS NULL OR anchor_ends_at > ?)";
-        $sale = "sale_price_cents IS NOT NULL AND sale_price_cents < price_cents AND (sale_ends_at IS NULL OR sale_ends_at > ?)";
+        $anchor = 'anchor_price_cents IS NOT NULL AND anchor_price_cents < price_cents AND (anchor_ends_at IS NULL OR anchor_ends_at > ?)';
+        $sale = 'sale_price_cents IS NOT NULL AND sale_price_cents < price_cents AND (sale_ends_at IS NULL OR sale_ends_at > ?)';
 
         return [
             "CASE WHEN {$started} AND {$anchor} THEN anchor_price_cents WHEN {$started} AND {$sale} THEN sale_price_cents ELSE price_cents END",
