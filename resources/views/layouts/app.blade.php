@@ -163,6 +163,7 @@
 
 @include('partials.whatsapp-float')
 @include('partials.cookie-consent')
+@include('partials.lead-offer')
 
 @stack('scripts')
 </body>

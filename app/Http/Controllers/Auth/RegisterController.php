@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SubscriptionController;
 use App\Models\User;
+use App\Services\Leads\LeadRecorder;
 use App\Support\TrafficSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ class RegisterController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, LeadRecorder $leads): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -30,6 +32,7 @@ class RegisterController extends Controller
             'password' => ['required', 'min:8'],
             'intended_role' => ['required', 'in:customer,author'],
             'terms' => ['accepted'],
+            'marketing' => ['nullable', 'boolean'],
         ]);
 
         $user = User::create([
@@ -41,6 +44,16 @@ class RegisterController extends Controller
         ]);
 
         $user->forceFill(TrafficSource::attributes($request))->save();
+
+        if ($user->isCustomer()) {
+            rescue(function () use ($leads, $user, $request): void {
+                $lead = $leads->record($user->email, 'signup', $user->name, $user, TrafficSource::attributes($request));
+
+                if ($request->boolean('marketing') && ! $lead->isSubscribed()) {
+                    SubscriptionController::sendConfirmation($lead);
+                }
+            });
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

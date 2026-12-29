@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\BachsClient;
+use App\Services\Leads\LeadRecorder;
 use App\Services\PaystackClient;
 use App\Services\RevenueSplit;
 use App\Support\TrafficSource;
@@ -27,7 +28,7 @@ use Stripe\Stripe;
 
 class CheckoutController extends Controller
 {
-    public function __construct(private PaystackClient $paystack, private AffiliateService $affiliates, private BachsClient $bachs) {}
+    public function __construct(private PaystackClient $paystack, private AffiliateService $affiliates, private BachsClient $bachs, private LeadRecorder $leads) {}
 
     public function create(Request $request, Product $product): View|Response
     {
@@ -332,6 +333,8 @@ class CheckoutController extends Controller
 
     private function redirectToGateway(Order $order, string $gateway, string $name, string $cancelUrl): RedirectResponse
     {
+        $this->leads->recordSafely($order->customer->email, 'checkout', $order->customer->name, $order->customer, $order->only(['visit_id', 'traffic_source', 'traffic_medium', 'traffic_campaign', 'traffic_content']));
+
         return match ($gateway) {
             'stripe' => $this->redirectToStripe($order, $name, $cancelUrl),
             'bachs' => $this->redirectToBachs($order, $name, $cancelUrl),

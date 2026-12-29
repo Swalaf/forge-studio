@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Notifications\OrderConfirmed;
 use App\Services\Affiliates\AffiliateService;
+use App\Services\Leads\LeadRecorder;
 use App\Services\Licensing\LicenseKeyGenerator;
 use App\Services\Licensing\LicenseManager;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 class FulfillsPaidOrder
 {
-    public function __construct(private LicenseKeyGenerator $keys, private LicenseManager $manager, private AffiliateService $affiliates) {}
+    public function __construct(private LicenseKeyGenerator $keys, private LicenseManager $manager, private AffiliateService $affiliates, private LeadRecorder $leads) {}
 
     public function handle(Order $order): void
     {
@@ -102,6 +103,7 @@ class FulfillsPaidOrder
 
         if ($fulfilled) {
             $order->refresh()->customer->notify(new OrderConfirmed($order));
+            $this->leads->recordSafely($order->customer->email, 'checkout', $order->customer->name, $order->customer);
         }
     }
 
