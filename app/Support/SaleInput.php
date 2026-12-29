@@ -81,6 +81,8 @@ class SaleInput
     public static function messages(): array
     {
         return [
+            'anchor_price_cents.lt' => 'The anchor price must be lower than the regular price.',
+            'sale_price_cents.lt' => 'The sale price must be lower than the regular price.',
             'sale_price_cents.gt' => 'The sale price must be higher than the anchor price (the anchor price is the cheapest stage).',
             'sale_ends_at.after' => 'The sale must end after the anchor price ends.',
         ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ProjectMilestone;
 use App\Models\ServiceProject;
+use App\Support\MoneyInput;
 use App\Support\Nav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ class ProjectController extends Controller
 
     public function update(Request $request, ServiceProject $project): RedirectResponse
     {
+        MoneyInput::prepare($request, ['value_cents']);
         $data = $request->validate([
             'status' => ['required', 'in:active,at_risk,launching,completed'],
             'value_cents' => ['required', 'integer', 'min:0'],

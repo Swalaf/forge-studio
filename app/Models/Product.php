@@ -19,6 +19,9 @@ use Throwable;
 
 class Product extends Model
 {
+    /** Prices an admin or author types in dollars on the product form. */
+    public const PRICE_FIELDS = ['price_cents', 'extended_price_cents', 'anchor_price_cents', 'sale_price_cents', 'support_6m_cents', 'support_12m_cents', 'installation_fee_cents'];
+
     protected $fillable = [
         'author_id', 'category_id', 'title', 'slug', 'tagline', 'highlight_title', 'highlight_body', 'description',
         'price_cents', 'compare_at_price_cents', 'promo_starts_at', 'anchor_price_cents', 'anchor_ends_at', 'sale_price_cents', 'sale_ends_at', 'extended_price_cents', 'affiliate_pct',

@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVersion;
 use App\Services\Affiliates\AffiliateService;
 use App\Services\Reviews\MarketplaceStats;
+use App\Support\MoneyInput;
 use App\Support\Nav;
 use App\Support\SaleInput;
 use Illuminate\Http\RedirectResponse;
@@ -76,6 +77,7 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        MoneyInput::prepare($request, Product::PRICE_FIELDS);
         SaleInput::prepare($request);
         $saleData = $request->validate(SaleInput::rules($request), SaleInput::messages());
         $data = $request->validate([
@@ -179,6 +181,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        MoneyInput::prepare($request, Product::PRICE_FIELDS);
         SaleInput::prepare($request);
         $saleData = $request->validate(SaleInput::rules($request), SaleInput::messages());
         $data = $request->validate([
