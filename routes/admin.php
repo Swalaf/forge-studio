@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PricingCountdownController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\ProspectController;
 use App\Http\Controllers\Admin\ReviewImportController;
 use App\Http\Controllers\Admin\ReviewQueueController;
 use App\Http\Controllers\Admin\ReviewRequestController;
@@ -110,6 +111,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/outreach/{contact}/draft', [OutreachController::class, 'draft'])->name('outreach.draft');
     Route::put('/outreach/messages/{message}', [OutreachController::class, 'updateMessage'])->name('outreach.message');
     Route::post('/outreach/messages/{message}/sent', [OutreachController::class, 'markSent'])->name('outreach.sent');
+
+    Route::get('/prospects', [ProspectController::class, 'index'])->name('prospects.index');
+    Route::post('/prospects/find', [ProspectController::class, 'find'])->middleware('throttle:3,10')->name('prospects.find');
+    Route::put('/prospects/settings', [ProspectController::class, 'settings'])->name('prospects.settings');
+    Route::post('/prospects/approve', [ProspectController::class, 'approve'])->name('prospects.approve');
+    Route::put('/prospects/messages/{message}', [ProspectController::class, 'updateMessage'])->name('prospects.message');
+    Route::put('/prospects/{prospect}/status', [ProspectController::class, 'updateStatus'])->name('prospects.status');
 
     Route::get('/backlinks', [BacklinkController::class, 'index'])->name('backlinks.index');
     Route::post('/backlinks', [BacklinkController::class, 'store'])->middleware('throttle:30,1')->name('backlinks.store');

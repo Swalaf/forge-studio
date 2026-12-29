@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lead;
+use App\Models\OutreachContact;
+use App\Models\Prospect;
 use App\Notifications\ConfirmSubscription;
 use App\Services\Leads\LeadRecorder;
 use App\Support\LeadOffer;
@@ -69,6 +71,9 @@ class SubscriptionController extends Controller
     {
         $email = Lead::normalizeEmail((string) $request->query('email'));
         Lead::updateOrCreate(['email' => $email], ['unsubscribed_at' => now()] + (Lead::where('email', $email)->exists() ? [] : ['origin' => 'unsubscribe']));
+        // The same address may also be on our own contact lists.
+        Prospect::where('email', $email)->update(['status' => 'do_not_contact', 'follow_up_on' => null]);
+        OutreachContact::where('email', $email)->update(['status' => 'do_not_contact', 'follow_up_on' => null]);
 
         return view('leads.unsubscribe', ['email' => $email, 'done' => true]);
     }
