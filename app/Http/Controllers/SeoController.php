@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
 use App\Models\Bundle;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\FreeTools;
 use App\Support\Seo;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -48,6 +50,16 @@ class SeoController extends Controller
             $urls[] = ['loc' => route('acquisitions.show', $listing), 'lastmod' => $listing->updated_at?->toAtomString(), 'priority' => '0.5', 'changefreq' => 'weekly'];
         }
 
+        foreach (['tools.index', ...($this->articles()->isEmpty() ? [] : ['blog.index', 'compare.index'])] as $page) {
+            $urls[] = ['loc' => route($page), 'priority' => '0.6', 'changefreq' => 'weekly'];
+        }
+        foreach (array_keys(FreeTools::ALL) as $tool) {
+            $urls[] = ['loc' => route('tools.show', $tool), 'priority' => '0.7', 'changefreq' => 'monthly'];
+        }
+        foreach ($this->articles() as $article) {
+            $urls[] = ['loc' => $article->url(), 'lastmod' => $article->lastChangedAt()->toAtomString(), 'priority' => '0.6', 'changefreq' => 'monthly'];
+        }
+
         return response()->view('seo.sitemap', ['urls' => $urls])
             ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
@@ -56,6 +68,18 @@ class SeoController extends Controller
     private function bundles(): Collection
     {
         return once(fn () => Bundle::live()->with('products')->get()->filter->isAvailable()->values());
+    }
+
+    /** @return Collection<int, Article> */
+    private function articles(): Collection
+    {
+        return once(fn () => Article::published()->latest('publish_at')->get());
+    }
+
+    public function feed(): Response
+    {
+        return response()->view('seo.feed', ['articles' => $this->articles()->take(30)])
+            ->header('Content-Type', 'application/rss+xml; charset=UTF-8');
     }
 
     public function llms(): Response
@@ -84,6 +108,20 @@ class SeoController extends Controller
             }
             $out[] = '';
         }
+        if ($this->articles()->isNotEmpty()) {
+            $out[] = '## Guides and comparisons';
+            $out[] = '';
+            foreach ($this->articles() as $article) {
+                $out[] = "- [{$article->title}]({$article->url()}): ".Seo::describe($article->excerpt);
+            }
+            $out[] = '';
+        }
+        $out[] = '## Free tools';
+        $out[] = '';
+        foreach (FreeTools::ALL as $slug => $tool) {
+            $out[] = "- [{$tool['title']}](".route('tools.show', $slug)."): {$tool['description']}";
+        }
+        $out[] = '';
         $out[] = '## Key pages';
         $out[] = '';
         $out[] = '- [Browse the marketplace]('.route('market.browse').'): all scripts, filter by category, search.';

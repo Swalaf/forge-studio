@@ -87,6 +87,7 @@ class MarketController extends Controller
             'recentPurchases' => $product->recentPurchases(),
             'coupon' => Coupon::advertisedFor($product),
             'bundles' => $product->bundles()->live()->with('products')->get()->filter->isAvailable()->values(),
+            'articles' => $product->articles()->published()->latest('publish_at')->take(5)->get(),
             'related' => Product::live()->where('category_id', $product->category_id)
                 ->where('id', '!=', $product->id)->take(4)->get(),
         ]);

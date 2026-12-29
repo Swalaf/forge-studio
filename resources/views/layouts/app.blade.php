@@ -143,6 +143,12 @@
                 <a href="{{ route('developers.licensing.client') }}">Download licence client</a>
             </div>
             <div class="footer-col">
+                <div class="footer-col-title">Resources</div>
+                <a href="{{ route('tools.index') }}">Free tools</a>
+                <a href="{{ route('blog.index') }}">Blog</a>
+                <a href="{{ route('compare.index') }}">Comparisons</a>
+            </div>
+            <div class="footer-col">
                 <div class="footer-col-title">Account</div>
                 @auth
                     <a href="{{ match(auth()->user()->role) { 'admin' => route('admin.overview'), 'author' => route('author.overview'), default => route('account.overview') } }}">My account</a>
