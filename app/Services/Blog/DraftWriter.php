@@ -175,6 +175,14 @@ class DraftWriter
             ]));
         }
 
+        if ($video = $article->video) {
+            $lines[] = "This article goes with our own YouTube video, shown at the top of the page. Turn what it teaches into a complete written guide, not a transcript.\n".implode("\n", array_filter([
+                'Video title: '.$video->title,
+                $video->description ? 'Video description: '.Str::limit($video->description, 4000) : null,
+                $video->transcript ? 'Transcript: '.Str::limit($video->transcript, 60000) : null,
+            ]));
+        }
+
         $existing = Article::published()->latest('publish_at')->limit(20)->get()->map(fn (Article $other) => "- {$other->title}: {$other->url()}")->implode("\n");
         if ($existing !== '') {
             $lines[] = "Articles we already have. Link to one where it helps, and do not repeat them:\n".$existing;

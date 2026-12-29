@@ -39,6 +39,11 @@ class Article extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function video(): BelongsTo
+    {
+        return $this->belongsTo(Video::class);
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'approved')->where('publish_at', '<=', now());

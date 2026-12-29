@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\ReviewQueueController;
 use App\Http\Controllers\Admin\ServiceRequestController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TicketController;
+use App\Http\Controllers\Admin\VideoController;
 use App\Http\Controllers\InstallationManagementController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/blog/{article}/approve', [ArticleController::class, 'approve'])->name('articles.approve');
     Route::post('/blog/{article}/unpublish', [ArticleController::class, 'unpublish'])->name('articles.unpublish');
     Route::delete('/blog/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+
+    Route::get('/youtube', [VideoController::class, 'index'])->name('videos.index');
+    Route::post('/youtube', [VideoController::class, 'store'])->name('videos.store');
+    Route::post('/youtube/channels', [VideoController::class, 'storeChannel'])->name('videos.channels.store');
+    Route::delete('/youtube/channels/{channel}', [VideoController::class, 'destroyChannel'])->name('videos.channels.destroy');
+    Route::get('/youtube/{video}', [VideoController::class, 'edit'])->name('videos.edit');
+    Route::put('/youtube/{video}', [VideoController::class, 'update'])->name('videos.update');
+    Route::post('/youtube/{video}/article', [VideoController::class, 'createArticle'])->name('videos.article');
 
     Route::get('/acquisitions', [AcquisitionController::class, 'index'])->name('acquisitions.index');
     Route::get('/acquisitions/{product}', [AcquisitionController::class, 'show'])->name('acquisitions.show');

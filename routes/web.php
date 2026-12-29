@@ -15,6 +15,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\ToolController;
+use App\Http\Controllers\VideoLinkController;
 use App\Http\Controllers\Webhooks\BachsWebhookController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
@@ -35,6 +36,8 @@ Route::get('/blog/feed.xml', [SeoController::class, 'feed'])->name('seo.feed');
 Route::get('/blog/{article:slug}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/compare', [BlogController::class, 'comparisons'])->name('compare.index');
 Route::get('/compare/{article:slug}', [BlogController::class, 'show'])->name('compare.show');
+
+Route::get('/v/{video}', VideoLinkController::class)->whereNumber('video')->name('videos.go');
 
 Route::get('/tools', [ToolController::class, 'index'])->name('tools.index');
 Route::get('/tools/{tool}', [ToolController::class, 'show'])->name('tools.show');

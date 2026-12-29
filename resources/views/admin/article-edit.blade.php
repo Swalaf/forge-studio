@@ -51,6 +51,9 @@
                 @endif
             @endif
         </div>
+        @if ($article->video)
+            <div class="card card-pad" style="display:grid;gap:8px"><div style="font-weight:750;font-size:15px">Video</div><a href="{{ route('admin.videos.edit', $article->video) }}" style="font-size:13.5px;line-height:1.5">{{ $article->video->title }}</a>@if (! $article->video->transcript)<p style="font-size:13px;color:var(--muted);line-height:1.5">Add its transcript for a better draft.</p>@endif</div>
+        @endif
         @if ($article->status === 'idea' && $writerReady)
             <form method="POST" action="{{ route('admin.articles.draft', $article) }}" class="card card-pad" style="display:grid;gap:10px">@csrf
                 <div style="font-weight:750;font-size:15px">Write a draft for me</div>
