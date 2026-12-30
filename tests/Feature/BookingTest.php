@@ -48,11 +48,23 @@ class BookingTest extends TestCase
         $booking = Booking::sole();
         $response->assertRedirect($booking->link());
         $this->assertSame(['2027-01-04 10:00', '15550109999', 30], [$booking->starts_at->format('Y-m-d H:i'), $booking->phone, $booking->minutes]);
-        $this->get($booking->link())->assertSee('Monday 4 January 2027, 3:30 PM (Asia/Calcutta time)')->assertSee('+15550109999');
+        $this->get($booking->link())->assertSee('Monday 4 January 2027, 3:30 PM (Asia/Kolkata time)')->assertSee('+15550109999');
         $this->get($booking->link('calls.calendar'))->assertOk()->assertSee('DTSTART:20270104T100000Z');
         Notification::assertSentOnDemandTimes(CallBooked::class, 1);
         Notification::assertSentTo($admin, OwnerCallAlert::class);
         $this->assertSame(['call', 30], [Lead::sole()->origin, Lead::sole()->score]);
+    }
+
+    public function test_an_old_or_unknown_time_zone_never_blocks_a_booking(): void
+    {
+        $zones = ['Asia/Calcutta' => 'Asia/Kolkata', 'Europe/Kiev' => 'Europe/Kyiv', 'America/New_York' => 'America/New_York', 'Mars/Base' => 'UTC', '' => 'UTC'];
+
+        foreach ($zones as $sent => $used) {
+            $this->assertSame($used, CallSchedule::visitorZone($sent));
+        }
+
+        $this->post(route('calls.store'), $this->form(['timezone' => 'Mars/Base']))->assertSessionHasNoErrors();
+        $this->assertSame('UTC', Booking::sole()->timezone);
     }
 
     public function test_only_free_times_within_the_hours_can_be_booked(): void

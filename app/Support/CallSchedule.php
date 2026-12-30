@@ -27,6 +27,29 @@ class CallSchedule
         'meeting_url' => null, // empty = we call the visitor on WhatsApp
     ];
 
+    /** Old names that browsers still send => today's name. */
+    private const RENAMED_ZONES = [
+        'Africa/Asmera' => 'Africa/Asmara',
+        'America/Buenos_Aires' => 'America/Argentina/Buenos_Aires',
+        'America/Catamarca' => 'America/Argentina/Catamarca',
+        'America/Coral_Harbour' => 'America/Atikokan',
+        'America/Cordoba' => 'America/Argentina/Cordoba',
+        'America/Godthab' => 'America/Nuuk',
+        'America/Indianapolis' => 'America/Indiana/Indianapolis',
+        'America/Jujuy' => 'America/Argentina/Jujuy',
+        'America/Louisville' => 'America/Kentucky/Louisville',
+        'America/Mendoza' => 'America/Argentina/Mendoza',
+        'Asia/Calcutta' => 'Asia/Kolkata',
+        'Asia/Katmandu' => 'Asia/Kathmandu',
+        'Asia/Rangoon' => 'Asia/Yangon',
+        'Asia/Saigon' => 'Asia/Ho_Chi_Minh',
+        'Atlantic/Faeroe' => 'Atlantic/Faroe',
+        'Europe/Kiev' => 'Europe/Kyiv',
+        'Pacific/Enderbury' => 'Pacific/Kanton',
+        'Pacific/Ponape' => 'Pacific/Pohnpei',
+        'Pacific/Truk' => 'Pacific/Chuuk',
+    ];
+
     /**
      * @return array{enabled: bool, timezone: string, days: list<int>, from: string, until: string, minutes: int, notice_hours: int, days_ahead: int, meeting_url: ?string}
      */
@@ -78,5 +101,17 @@ class CallSchedule
         }
 
         return $slots;
+    }
+
+    /**
+     * A time zone this server can use, from the name the visitor's browser sent. Browsers still send
+     * some old names that many servers no longer know. A visitor cannot correct this hidden value,
+     * so an unknown name falls back to UTC instead of blocking the booking.
+     */
+    public static function visitorZone(string $name): string
+    {
+        $name = self::RENAMED_ZONES[$name] ?? $name;
+
+        return in_array($name, timezone_identifiers_list(), true) ? $name : 'UTC';
     }
 }

@@ -46,7 +46,7 @@ class BookingController extends Controller
 
         $data = $request->validate([
             'starts_at' => ['required', 'date_format:Y-m-d H:i'],
-            'timezone' => ['nullable', 'timezone:all_with_bc'],
+            'timezone' => ['nullable', 'string', 'max:64'],
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => [Rule::requiredIf(blank($schedule['meeting_url'])), 'nullable', 'regex:/^\+?[1-9]\d{7,14}$/'],
@@ -85,7 +85,7 @@ class BookingController extends Controller
                 'message' => $data['message'] ?? null,
                 'starts_at' => $startsAt,
                 'minutes' => $schedule['minutes'],
-                'timezone' => $data['timezone'] ?? 'UTC',
+                'timezone' => CallSchedule::visitorZone($data['timezone'] ?? ''),
                 'meeting_url' => $schedule['meeting_url'],
                 'slot_key' => Booking::slotKey($startsAt),
             ] + TrafficSource::attributes($request));
