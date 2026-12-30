@@ -65,6 +65,6 @@ class ProspectWriter
 
     private function product(string $title): ?Product
     {
-        return Product::software()->live()->where('title', $title)->first();
+        return Product::software()->live()->named($title)->first();
     }
 }

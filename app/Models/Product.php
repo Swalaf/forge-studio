@@ -293,6 +293,22 @@ class Product extends Model
         return $query->where('status', 'live');
     }
 
+    /** Finds a script by its short name, with or without search words after a colon. */
+    public function scopeNamed(Builder $query, string ...$names): Builder
+    {
+        return $query->where(function (Builder $any) use ($names) {
+            foreach ($names as $name) {
+                $any->orWhere('title', $name)->orWhere('title', 'like', $name.':%');
+            }
+        });
+    }
+
+    /** "SwiftDesk: AI Chatbot Script" is "SwiftDesk". */
+    public function shortName(): string
+    {
+        return trim(Str::before($this->title, ':'));
+    }
+
     public function scopeSoftware(Builder $query): Builder
     {
         return $query->where('listing_type', 'software');

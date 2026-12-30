@@ -23,7 +23,7 @@ class BuyerNeeds
      */
     public static function live(): Collection
     {
-        $products = Product::software()->live()->whereIn('title', array_keys(self::ALL))->get()->keyBy(fn (Product $product) => mb_strtolower($product->title));
+        $products = Product::software()->live()->named(...array_keys(self::ALL))->get()->keyBy(fn (Product $product) => mb_strtolower($product->shortName()));
 
         return collect(self::ALL)
             ->map(fn (array $need, string $title) => ['want' => $need[0], 'who' => $need[1], 'product' => $products->get(mb_strtolower($title))])

@@ -6,6 +6,7 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\BuyerNeeds;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -35,6 +36,18 @@ class BuyerJourneyTest extends TestCase
             'a user name' => ['User: demo, password: demo', null],
             'nothing' => [null, null],
         ];
+    }
+
+    public function test_a_script_is_still_found_after_search_words_are_added_to_its_name(): void
+    {
+        Product::create([
+            'author_id' => User::factory()->create(['role' => 'author'])->id, 'title' => 'SwiftLms: LMS Script to Sell Online Courses',
+            'slug' => 'swiftlms', 'price_cents' => 2000, 'status' => 'live',
+        ]);
+
+        $this->assertSame(['Sell your courses online'], BuyerNeeds::live()->pluck('want')->all());
+        $this->assertSame('SwiftLms', Product::named('SwiftLms')->sole()->shortName());
+        $this->get(route('market.show', 'swiftlms'))->assertSee('<title>SwiftLms: LMS Script to Sell Online Courses |', false);
     }
 
     #[DataProvider('demoLogins')]
