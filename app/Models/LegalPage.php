@@ -32,8 +32,8 @@ class LegalPage extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+        static::saved(fn () => Cache::memo()->forget(self::CACHE_KEY));
+        static::deleted(fn () => Cache::memo()->forget(self::CACHE_KEY));
     }
 
     protected function casts(): array
@@ -54,7 +54,7 @@ class LegalPage extends Model
     public static function published(): array
     {
         try {
-            $slugs = Cache::rememberForever(self::CACHE_KEY, fn () => static::whereNotNull('published_at')->pluck('slug')->all());
+            $slugs = Cache::memo()->rememberForever(self::CACHE_KEY, fn () => static::whereNotNull('published_at')->pluck('slug')->all());
         } catch (\Throwable) {
             return [];
         }

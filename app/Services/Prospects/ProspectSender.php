@@ -11,6 +11,7 @@ use App\Support\ProspectSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Sends approved messages (or any draft, if the owner switched approval off) slowly: one per run, on weekdays in the office hours
@@ -55,6 +56,14 @@ class ProspectSender
         try {
             Mail::mailer('outreach')->to($prospect->email)->send(new ProspectEmail($message));
         } catch (\Throwable $e) {
+            // One address the server refuses must not stop everyone else's messages.
+            if ($this->addressRefused($e)) {
+                $prospect->update(['status' => 'skipped', 'follow_up_on' => null]);
+                ProspectMessage::whereKey($message->id)->update(['sent_at' => null, 'approved_at' => null, 'error' => Str::limit($e->getMessage(), 290)]);
+
+                return false;
+            }
+
             // It may have left before the error, so it is not sent again without a new approval.
             ProspectMessage::whereKey($message->id)->update(['sent_at' => null, 'approved_at' => null, 'error' => Str::limit($e->getMessage(), 290)]);
             ProspectSettings::pause('A message to '.$prospect->name.' could not be sent: '.Str::limit($e->getMessage(), 200));
@@ -67,6 +76,12 @@ class ProspectSender
         AuditLog::record('prospect.sent', $prospect, ['kind' => $message->kind]);
 
         return true;
+    }
+
+    /** Only codes that say the recipient's address is wrong. Anything else may be our mailbox. */
+    private function addressRefused(\Throwable $e): bool
+    {
+        return $e instanceof TransportExceptionInterface && preg_match('/\b5\.1\.(1|2|3|6|10)\b/', $e->getMessage()) === 1;
     }
 
     /** @param  list<string>  $markets */

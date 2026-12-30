@@ -50,7 +50,7 @@ class ReviewSettings
     public static function all(): array
     {
         try {
-            $saved = Cache::rememberForever(self::CACHE_KEY, fn () => json_decode((string) Setting::get(self::SETTING, '{}'), true) ?: []);
+            $saved = Cache::memo()->rememberForever(self::CACHE_KEY, fn () => json_decode((string) Setting::get(self::SETTING, '{}'), true) ?: []);
         } catch (\Throwable) {
             $saved = [];
         }
@@ -71,6 +71,6 @@ class ReviewSettings
     {
         $saved = json_decode((string) Setting::get(self::SETTING, '{}'), true) ?: [];
         Setting::put(self::SETTING, json_encode(array_merge($saved, $values), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'reviews');
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 }

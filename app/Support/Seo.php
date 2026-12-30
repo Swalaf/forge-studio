@@ -71,13 +71,13 @@ class Seo
 
     public static function forget(): void
     {
-        Cache::forget('seo.settings');
+        Cache::memo()->forget('seo.settings');
     }
 
     private static function setting(string $key): ?string
     {
         try {
-            $all = Cache::rememberForever('seo.settings', fn () => [
+            $all = Cache::memo()->rememberForever('seo.settings', fn () => [
                 'site_name' => Setting::get('site_name'),
                 self::VERIFICATION_SETTING => Setting::get(self::VERIFICATION_SETTING),
                 self::BING_SETTING => Setting::get(self::BING_SETTING),

@@ -18,6 +18,7 @@ use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\VideoChannel;
 use App\Models\Visit;
+use App\Support\ProspectSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +115,12 @@ class CommandCentre
     public function alerts(): array
     {
         $alerts = [...$this->serverAlerts(), ...$this->salesAlerts(), ...$this->marketingAlerts()];
+
+        if ($reason = Setting::get(ProspectSettings::PAUSED)) {
+            // A new reason is a new key, so a second stop is emailed too.
+            $alerts[] = $this->alert('prospects_paused_'.md5($reason), true, 'Lead emails have stopped. '.$reason, route('admin.prospects.index'));
+        }
+
         usort($alerts, fn (array $a, array $b) => $b['urgent'] <=> $a['urgent']);
 
         return $alerts;

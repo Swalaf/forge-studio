@@ -18,7 +18,7 @@ class Contact
     public static function whatsappNumber(): ?string
     {
         try {
-            $saved = Cache::rememberForever(self::CACHE_KEY, fn () => (string) Setting::get(self::SETTING, ''));
+            $saved = Cache::memo()->rememberForever(self::CACHE_KEY, fn () => (string) Setting::get(self::SETTING, ''));
         } catch (\Throwable) {
             $saved = '';
         }
@@ -50,6 +50,6 @@ class Contact
 
     public static function forget(): void
     {
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 }
