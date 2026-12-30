@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\SequenceEmail;
 use App\Services\Prospects\ProspectSender;
 use App\Services\Prospects\ProspectWriter;
+use App\Support\Contact;
 use App\Support\LeadOffer;
 use App\Support\ProspectSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,7 @@ class ProspectTest extends TestCase
         parent::setUp();
         Http::preventStrayRequests();
         Mail::fake();
+        $this->useMarket('NG');
         // A Tuesday, 11:00 in Lagos.
         $this->travelTo('2027-01-05 10:00:00');
         // Tests must not depend on DNS.
@@ -39,6 +41,19 @@ class ProspectTest extends TestCase
                 return $domain !== 'dead.example';
             }
         });
+    }
+
+    /** Searches take turns between countries, so most tests look at one. */
+    private function useMarket(string ...$codes): void
+    {
+        static $all;
+        $all ??= config('prospects.markets');
+        config(['prospects.markets' => array_intersect_key($all, array_flip($codes))]);
+    }
+
+    private function product(string $title): Product
+    {
+        return Product::create(['author_id' => User::factory()->create(['role' => 'author'])->id, 'title' => $title, 'slug' => strtolower($title), 'price_cents' => 2000, 'status' => 'live', 'demo_url' => 'https://demo.example']);
     }
 
     private function admin(): User
@@ -106,13 +121,13 @@ class ProspectTest extends TestCase
         $this->find([$school]);
         $this->assertSame(0, Prospect::count());
 
-        Product::create(['author_id' => User::factory()->create(['role' => 'author'])->id, 'title' => 'SwiftLms', 'slug' => 'swiftlms', 'price_cents' => 2000, 'status' => 'live']);
+        $this->product('SwiftLms');
         $this->find([$school]);
-        $this->assertStringContainsString('one-time purchase of $20', ProspectMessage::sole()->body);
+        $this->assertStringContainsString('You pay $20 once', ProspectMessage::sole()->body);
         $this->assertStringContainsString('/market/swiftlms?utm_source=outreach', ProspectMessage::sole()->body);
     }
 
-    public function test_the_weekly_search_stays_off_until_switched_on_and_a_busy_source_is_not_an_empty_one(): void
+    public function test_the_daily_search_stays_off_until_switched_on_and_a_busy_source_is_not_an_empty_one(): void
     {
         Http::fake(['*' => Http::response(['elements' => [], 'remark' => 'runtime error'])]);
         $this->artisan('prospects:find')->assertSuccessful();
@@ -120,6 +135,75 @@ class ProspectTest extends TestCase
 
         Setting::put(ProspectSettings::FIND, '1');
         $this->artisan('prospects:find')->assertFailed();
+    }
+
+    public function test_each_country_only_gets_the_pitches_meant_for_it(): void
+    {
+        $this->product('SwiftDesk');
+        $this->useMarket('US');
+        $this->find([
+            ['name' => 'Corner Store', 'shop' => 'supermarket', 'email' => 'a@store.example'],
+            ['name' => 'Smile Dental', 'amenity' => 'dentist', 'email' => 'b@dental.example'],
+            ['name' => 'Chain Hotel', 'tourism' => 'hotel', 'brand' => 'Chain', 'email' => 'c@chain.example'],
+            ['name' => 'Lake Inn', 'tourism' => 'hotel', 'email' => 'd@lake.example'],
+            ['name' => 'Pixel Studio', 'office' => 'it', 'email' => 'e@pixel.example'],
+        ]);
+
+        $this->assertSame(['d@lake.example' => 'swiftforge-desk', 'e@pixel.example' => 'swiftforge-agency'], Prospect::where('country', 'US')->pluck('pitch', 'email')->all());
+    }
+
+    public function test_worldwide_emails_offer_the_demo_and_whatsapp(): void
+    {
+        Setting::put(Contact::SETTING, '2348000000000');
+        Contact::forget();
+        $this->product('SwiftDesk');
+        $this->useMarket('IN');
+        $this->find([['name' => 'Lake Inn', 'tourism' => 'hotel', 'email' => 'd@lake.example']]);
+
+        $body = ProspectMessage::sole()->body;
+        $this->assertStringContainsString('Try the live demo free: https://demo.example', $body);
+        $this->assertStringContainsString('https://wa.me/2348000000000', $body);
+    }
+
+    public function test_searches_take_turns_between_countries(): void
+    {
+        $this->useMarket('US', 'IN');
+        Http::fake(['*' => Http::response(['elements' => []])]);
+        foreach (['"US-CA"', '"IN"', '"US-NY"'] as $area) {
+            $this->artisan('prospects:find', ['--now' => true])->assertSuccessful();
+            $this->assertStringContainsString($area, Http::recorded()->last()[0]['data']);
+        }
+    }
+
+    public function test_one_kind_of_business_cannot_fill_the_list_and_the_daily_search_waits_for_the_owner(): void
+    {
+        config(['prospects.max_new_per_pitch' => 1, 'prospects.max_waiting' => 1]);
+        $this->find([['name' => 'One', 'shop' => 'supermarket', 'email' => 'a@one.example'], ['name' => 'Two', 'shop' => 'supermarket', 'email' => 'b@two.example']]);
+        $this->assertSame(1, Prospect::count());
+
+        Setting::put(ProspectSettings::FIND, '1');
+        $this->artisan('prospects:find')->assertSuccessful();
+        Http::assertSentCount(1);
+    }
+
+    public function test_messages_go_out_in_the_office_hours_of_each_country(): void
+    {
+        $nigeria = $this->shop();
+        $america = tap($nigeria->replicate()->fill(['email' => 'us@inn.example', 'country' => 'US']))->save();
+        $america->messages()->create(['kind' => 'pitch', 'subject' => 'Hi', 'body' => 'Hi']);
+        $this->useMarket('NG', 'US');
+        $this->switchOn();
+        $this->approve($america);
+        $this->approve($nigeria);
+
+        // 11:00 in Lagos is 04:00 in Chicago.
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+        $this->assertSame(['contacted', 'new'], [$nigeria->fresh()->status, $america->fresh()->status]);
+
+        $this->travelTo('2027-01-05 18:00:00');
+        $this->artisan('prospects:send');
+        $this->assertSame('contacted', $america->fresh()->status);
     }
 
     public function test_nothing_is_sent_without_approval_or_while_switched_off(): void
@@ -270,7 +354,7 @@ class ProspectTest extends TestCase
         $this->actingAs($this->admin())->get(route('admin.prospects.index'))->assertOk()->assertSee('Bright Foods');
         $this->put(route('admin.prospects.status', $prospect), ['status' => 'skipped']);
         foreach (['waiting', 'approved', 'sent', 'closed'] as $view) {
-            $this->get(route('admin.prospects.index', ['view' => $view, 'app' => 'springhire']))->assertOk();
+            $this->get(route('admin.prospects.index', ['view' => $view, 'app' => 'springhire', 'country' => 'NG']))->assertOk();
         }
         $this->actingAs(User::factory()->create(['role' => 'customer']))->get(route('admin.prospects.index'))->assertForbidden();
     }

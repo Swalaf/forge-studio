@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * Sends approved messages slowly: one per run, on weekdays in office hours, up
- * to the daily limit. A mail error stops sending until the owner looks at it.
+ * Sends approved messages slowly: one per run, on weekdays in the office hours
+ * of the business's own country, up to the daily limit. A mail error stops sending until the owner looks at it.
  */
 class ProspectSender
 {
@@ -21,11 +21,11 @@ class ProspectSender
 
     public function sendNext(): bool
     {
-        if (! ProspectSettings::sending() || ! $this->isOfficeHours() || $this->sentToday() >= ProspectSettings::dailyLimit()) {
+        if (! ProspectSettings::sending() || ($open = $this->openMarkets()) === [] || $this->sentToday() >= ProspectSettings::dailyLimit()) {
             return false;
         }
 
-        $message = ProspectMessage::pending()->whereNotNull('approved_at')->with('prospect')->oldest('approved_at')->oldest('id')->first();
+        $message = ProspectMessage::pending()->whereNotNull('approved_at')->whereRelation('prospect', fn ($query) => $query->whereIn('country', $open))->with('prospect')->oldest('approved_at')->oldest('id')->first();
 
         if (! $message) {
             return false;
@@ -91,10 +91,17 @@ class ProspectSender
         return checkdnsrr($domain.'.', 'MX');
     }
 
-    private function isOfficeHours(): bool
+    /**
+     * Countries where it is office hours now.
+     *
+     * @return list<string>
+     */
+    private function openMarkets(): array
     {
-        $now = now(config('prospects.timezone'));
+        return array_keys(array_filter(config('prospects.markets'), function (array $market) {
+            $now = now($market['timezone']);
 
-        return $now->isWeekday() && $now->hour >= config('prospects.send_from_hour') && $now->hour < config('prospects.send_until_hour');
+            return $now->isWeekday() && $now->hour >= config('prospects.send_from_hour') && $now->hour < config('prospects.send_until_hour');
+        }));
     }
 }

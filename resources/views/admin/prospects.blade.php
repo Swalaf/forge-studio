@@ -10,6 +10,7 @@
         <form method="GET" style="display:flex;gap:8px;flex-wrap:wrap">
             <select name="view" aria-label="Show" style="height:40px;border:1px solid var(--border);border-radius:11px;padding:0 10px">@foreach (\App\Http\Controllers\Admin\ProspectController::VIEWS as $key => $label)<option value="{{ $key }}" @selected($view === $key)>{{ $label }}</option>@endforeach</select>
             <select name="app" aria-label="App" style="height:40px;border:1px solid var(--border);border-radius:11px;padding:0 10px"><option value="">Every app</option>@foreach (config('prospects.apps') as $key => $label)<option value="{{ $key }}" @selected($app === $key)>{{ $label }}</option>@endforeach</select>
+            <select name="country" aria-label="Country" style="height:40px;border:1px solid var(--border);border-radius:11px;padding:0 10px"><option value="">Every country</option>@foreach (config('prospects.markets') as $key => $market)<option value="{{ $key }}" @selected($country === $key)>{{ $market['name'] }}</option>@endforeach</select>
             <button class="btn btn-outline">Show</button>
         </form>
         @if ($messages?->isEmpty() || $closed?->isEmpty())
@@ -25,7 +26,7 @@
                 <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
                     <label style="display:flex;gap:10px;align-items:flex-start;min-width:0">
                         @if ($view === 'waiting')<input type="checkbox" name="messages[]" value="{{ $message->id }}" form="approve-form" style="margin-top:4px">@endif
-                        <span style="min-width:0"><strong style="font-size:15px">{{ $message->prospect->name }}</strong><br><span style="font-size:12.5px;color:var(--muted);overflow-wrap:anywhere">{{ ucfirst($message->prospect->category) }}{{ $message->prospect->city ? ', '.$message->prospect->city : '' }} · {{ $message->prospect->email }}</span></span>
+                        <span style="min-width:0"><strong style="font-size:15px">{{ $message->prospect->name }}</strong><br><span style="font-size:12.5px;color:var(--muted);overflow-wrap:anywhere">{{ ucfirst($message->prospect->category) }}{{ $message->prospect->city ? ', '.$message->prospect->city : '' }}, {{ $message->prospect->countryName() }} · {{ $message->prospect->email }}</span></span>
                     </label>
                     <x-pill tone="info">{{ $message->prospect->appName() }}</x-pill>
                 </div>
@@ -63,15 +64,15 @@
     <aside style="flex:1 1 280px;min-width:0;display:grid;gap:16px">
         <form method="POST" action="{{ route('admin.prospects.find') }}" class="card card-pad" style="display:grid;gap:10px">@csrf
             <div style="font-weight:750;font-size:15px">Find businesses</div>
-            <p style="font-size:13.5px;color:var(--muted);line-height:1.55">Looks on OpenStreetMap for businesses that publish their own email address. It only writes drafts.</p>
+            <p style="font-size:13.5px;color:var(--muted);line-height:1.55">Looks on OpenStreetMap for businesses that publish their own email address, in {{ collect(config('prospects.markets'))->pluck('name')->join(', ', ' and ') }}. Each search covers one country or US state, and the next search takes the next one. It only writes drafts.</p>
             <button class="btn btn-dark" style="justify-self:start">Search now</button>
         </form>
         <form method="POST" action="{{ route('admin.prospects.settings') }}" class="card card-pad" style="display:grid;gap:14px">@csrf @method('PUT')
             <div style="font-weight:750;font-size:15px">Automation</div>
             @if ($problem)<p style="font-size:13.5px;line-height:1.55;color:var(--bad-text)">{{ $problem }}</p>@endif
-            <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="find_enabled" value="1" @checked($findEnabled)> Search every week</label>
+            <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="find_enabled" value="1" @checked($findEnabled)> Search every day</label>
             <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="send_enabled" value="1" @checked($sendEnabled)> Send messages I approved</label>
-            <div class="field"><label for="p-limit">Most messages per day</label><input id="p-limit" type="number" name="daily_limit" min="1" max="{{ config('prospects.max_daily_limit') }}" required value="{{ $limit }}"><div class="field-hint">Weekdays, {{ config('prospects.send_from_hour') }}:00 to {{ config('prospects.send_until_hour') }}:00 Lagos time. Start small so your mailbox is not marked as spam.</div></div>
+            <div class="field"><label for="p-limit">Most messages per day</label><input id="p-limit" type="number" name="daily_limit" min="1" max="{{ config('prospects.max_daily_limit') }}" required value="{{ $limit }}"><div class="field-hint">Weekdays, {{ config('prospects.send_from_hour') }}:00 to {{ config('prospects.send_until_hour') }}:00 in the business's own country. Start small so your mailbox is not marked as spam.</div></div>
             <button class="btn btn-dark" style="justify-self:start">Save</button>
         </form>
         <p style="font-size:12px;color:var(--muted)">Business data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
