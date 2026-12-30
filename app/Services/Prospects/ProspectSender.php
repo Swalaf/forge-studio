@@ -8,11 +8,12 @@ use App\Models\Lead;
 use App\Models\Prospect;
 use App\Models\ProspectMessage;
 use App\Support\ProspectSettings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * Sends approved messages slowly: one per run, on weekdays in the office hours
+ * Sends approved messages (or any draft, if the owner switched approval off) slowly: one per run, on weekdays in the office hours
  * of the business's own country, up to the daily limit. A mail error stops sending until the owner looks at it.
  */
 class ProspectSender
@@ -25,7 +26,7 @@ class ProspectSender
             return false;
         }
 
-        $message = ProspectMessage::pending()->whereNotNull('approved_at')->whereRelation('prospect', fn ($query) => $query->whereIn('country', $open))->with('prospect')->oldest('approved_at')->oldest('id')->first();
+        $message = $this->nextApproved($open) ?? $this->approveNext($open);
 
         if (! $message) {
             return false;
@@ -68,7 +69,43 @@ class ProspectSender
         return true;
     }
 
-    /** Writes the single reminder for businesses that did not answer. It waits for approval too. */
+    /** @param  list<string>  $markets */
+    private function nextApproved(array $markets): ?ProspectMessage
+    {
+        return $this->pendingIn($markets)->whereNotNull('approved_at')->oldest('approved_at')->oldest('id')->first();
+    }
+
+    /**
+     * When the owner chose to send without reading each draft. Messages that
+     * failed before and pitches on hold still wait for the owner.
+     *
+     * @param  list<string>  $markets
+     */
+    private function approveNext(array $markets): ?ProspectMessage
+    {
+        if (! ProspectSettings::autoApprove()) {
+            return null;
+        }
+
+        $held = array_keys(array_filter(config('prospects.pitches'), fn (array $pitch) => $pitch['hold'] ?? false));
+        $message = $this->pendingIn($markets)->whereNull('approved_at')->whereNull('error')
+            ->whereRelation('prospect', fn ($query) => $query->whereNotIn('pitch', $held))->oldest('id')->first();
+
+        if ($message) {
+            $message->forceFill(['approved_at' => now()])->save();
+            AuditLog::record('prospect.approved', $message->prospect, ['kind' => $message->kind, 'automatic' => true]);
+        }
+
+        return $message;
+    }
+
+    /** @param  list<string>  $markets */
+    private function pendingIn(array $markets): Builder
+    {
+        return ProspectMessage::pending()->whereRelation('prospect', fn ($query) => $query->whereIn('country', $markets))->with('prospect');
+    }
+
+    /** Writes the single reminder for businesses that did not answer. It is approved like any other message. */
     public function draftFollowUps(): int
     {
         $due = Prospect::where('status', 'contacted')->whereDate('follow_up_on', '<=', today())->limit(50)->get();
@@ -81,9 +118,10 @@ class ProspectSender
         return $due->count();
     }
 
-    public function sentToday(): int
+    public function sentToday(?string $market = null): int
     {
-        return ProspectMessage::where('sent_at', '>=', now(config('prospects.timezone'))->startOfDay()->utc())->count();
+        return ProspectMessage::where('sent_at', '>=', now(config('prospects.timezone'))->startOfDay()->utc())
+            ->when($market, fn ($query) => $query->whereRelation('prospect', 'country', $market))->count();
     }
 
     protected function acceptsMail(string $domain): bool
@@ -92,16 +130,17 @@ class ProspectSender
     }
 
     /**
-     * Countries where it is office hours now.
+     * Countries where it is office hours now and today's share is not used up.
      *
      * @return list<string>
      */
     private function openMarkets(): array
     {
-        return array_keys(array_filter(config('prospects.markets'), function (array $market) {
+        return array_keys(array_filter(config('prospects.markets'), function (array $market, string $code) {
             $now = now($market['timezone']);
 
-            return $now->isWeekday() && $now->hour >= config('prospects.send_from_hour') && $now->hour < config('prospects.send_until_hour');
-        }));
+            return $now->isWeekday() && $now->hour >= config('prospects.send_from_hour') && $now->hour < config('prospects.send_until_hour')
+                && $this->sentToday($code) < ProspectSettings::dailyLimitPerMarket();
+        }, ARRAY_FILTER_USE_BOTH));
     }
 }

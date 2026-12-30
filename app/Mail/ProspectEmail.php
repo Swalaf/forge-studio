@@ -2,8 +2,10 @@
 
 namespace App\Mail;
 
+use App\Models\Coupon;
 use App\Models\ProspectMessage;
 use App\Notifications\SequenceEmail;
+use App\Support\CallSchedule;
 use App\Support\LeadOffer;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -33,10 +35,30 @@ class ProspectEmail extends Mailable
     {
         return new Content(text: 'mail.prospect', with: [
             'body' => $this->prospectMessage->body,
+            'extras' => $this->extras(),
             'app' => $this->prospectMessage->prospect->appName(),
             'address' => LeadOffer::postalAddress(),
             'unsubscribe' => $this->unsubscribeUrl(),
         ]);
+    }
+
+    /**
+     * Added when it is sent, so a draft never promises a discount that has ended.
+     *
+     * @return list<string>
+     */
+    private function extras(): array
+    {
+        if ($this->prospectMessage->prospect->app !== 'swiftforge' || $this->prospectMessage->kind !== 'pitch') {
+            return [];
+        }
+
+        $coupon = Coupon::siteWide(null);
+
+        return array_values(array_filter([
+            $coupon ? 'P.S. '.$coupon->label().($coupon->first_purchase_only ? ' your first script' : ' every script').' with code '.$coupon->code.'.' : null,
+            CallSchedule::isOpen() ? 'Prefer to talk first? Book a free call: '.route('calls.create') : null,
+        ]));
     }
 
     private function unsubscribeUrl(): string
