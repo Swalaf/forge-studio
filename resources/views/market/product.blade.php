@@ -4,7 +4,7 @@
     $seoImage = \App\Support\Seo::absolute($product->banner?->url());
     $seoDesc = \App\Support\Seo::describe($product->tagline, $product->description);
 @endphp
-@section('title', $product->title.($product->tagline ? ' — '.\Illuminate\Support\Str::limit($product->tagline, 60, '') : ''))
+@section('title', $product->title.($product->tagline && ! str_contains($product->title, ':') ? ' — '.\Illuminate\Support\Str::limit($product->tagline, 60, '') : ''))
 @section('meta_description', $seoDesc)
 @section('whatsapp_topic', $product->title)
 @section('canonical', route('market.show', $product))
