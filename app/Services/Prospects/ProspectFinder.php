@@ -5,6 +5,7 @@ namespace App\Services\Prospects;
 use App\Models\Lead;
 use App\Models\OutreachContact;
 use App\Models\Prospect;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -16,32 +17,64 @@ use RuntimeException;
  */
 class ProspectFinder
 {
+    /** How far the rotation through the areas has come. */
+    private const NEXT_AREA = 'prospects_next_area';
+
+    /** @var array<string, int> new businesses per pitch in this search */
+    private array $found = [];
+
     public function __construct(private ProspectWriter $writer) {}
 
-    /** Returns how many new businesses were added. */
+    /** Searches the next area and returns how many new businesses were added. */
     public function find(): int
     {
-        $added = 0;
+        $areas = $this->areas();
+        $next = (int) Setting::get(self::NEXT_AREA, '0') % count($areas);
+        [$market, $area] = $areas[$next];
+        $this->found = [];
 
-        foreach ($this->places() as $place) {
-            $added += $this->add($place) ? 1 : 0;
+        foreach ($this->places($market, $area) as $place) {
+            $this->add($place, $market);
         }
 
-        return $added;
+        Setting::put(self::NEXT_AREA, (string) (($next + 1) % count($areas)), 'prospects');
+
+        return array_sum($this->found);
+    }
+
+    /**
+     * Every area, taking turns between countries so that a big one does not hold up the rest.
+     *
+     * @return list<array{string, string}>
+     */
+    private function areas(): array
+    {
+        $markets = config('prospects.markets');
+        $areas = [];
+
+        for ($i = 0; $i < max(array_map(fn (array $market) => count($market['areas']), $markets)); $i++) {
+            foreach ($markets as $code => $market) {
+                if (isset($market['areas'][$i])) {
+                    $areas[] = [$code, $market['areas'][$i]];
+                }
+            }
+        }
+
+        return $areas;
     }
 
     /**
      * @param  array<string, mixed>  $place
      */
-    private function add(array $place): bool
+    private function add(array $place, string $market): void
     {
         $tags = array_filter((array) ($place['tags'] ?? []), 'is_string');
         $name = Str::limit(Str::squish(strip_tags($tags['name'] ?? '')), 150, '');
         $email = $this->email($tags['contact:email'] ?? $tags['email'] ?? '');
-        [$pitch, $category] = $this->match($tags);
+        [$pitch, $category] = $this->match($tags, $market);
 
-        if ($name === '' || ! $email || ! $pitch || ! isset($place['type'], $place['id']) || $this->known($email)) {
-            return false;
+        if ($name === '' || ! $email || ! $pitch || ! isset($place['type'], $place['id']) || ($this->found[$pitch] ?? 0) >= config('prospects.max_new_per_pitch') || $this->known($email)) {
+            return;
         }
 
         $website = $tags['contact:website'] ?? $tags['website'] ?? '';
@@ -50,23 +83,28 @@ class ProspectFinder
             'pitch' => $pitch,
             'name' => $name,
             'category' => Str::limit($category, 60, ''),
+            'country' => $market,
             'city' => Str::limit($tags['addr:city'] ?? $tags['addr:state'] ?? '', 100, '') ?: null,
             'email' => $email,
             'website' => preg_match('#^https?://#i', $website) && strlen($website) <= 300 ? $website : null,
             'source_url' => 'https://www.openstreetmap.org/'.$place['type'].'/'.$place['id'],
         ]);
         $this->writer->pitch($prospect);
-
-        return true;
+        $this->found[$pitch] = ($this->found[$pitch] ?? 0) + 1;
     }
 
     /**
      * @param  array<string, string>  $tags
      * @return array{?string, string}
      */
-    private function match(array $tags): array
+    private function match(array $tags, string $market): array
     {
-        foreach (config('prospects.pitches') as $key => $pitch) {
+        // Branches of a chain cannot decide to buy software.
+        if (isset($tags['brand']) || isset($tags['brand:wikidata'])) {
+            return [null, ''];
+        }
+
+        foreach ($this->pitches($market) as $key => $pitch) {
             foreach ($pitch['match'] as $rule) {
                 [$tag, $value] = explode('=', $rule, 2);
 
@@ -77,6 +115,18 @@ class ProspectFinder
         }
 
         return [null, ''];
+    }
+
+    /**
+     * The pitches used in a country, without the businesses we skip there.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function pitches(string $market): array
+    {
+        $pitches = array_filter(config('prospects.pitches'), fn (array $pitch) => in_array($market, $pitch['markets'] ?? [$market], true));
+
+        return array_map(fn (array $pitch) => ['match' => array_values(array_diff($pitch['match'], config("prospects.markets.$market.skip", [])))] + $pitch, $pitches);
     }
 
     /** Listings sometimes hold several addresses; the first is used. */
@@ -99,12 +149,25 @@ class ProspectFinder
     /**
      * @return list<array<string, mixed>>
      */
-    private function places(): array
+    private function places(string $market, string $area): array
     {
-        $country = (string) config('prospects.country');
-        throw_unless(preg_match('/^[A-Z]{2}$/', $country), RuntimeException::class, 'PROSPECTS_COUNTRY must be a two-letter country code.');
+        $rules = [];
 
-        $query = "[out:json][timeout:30];area[\"ISO3166-1\"=\"$country\"][admin_level=2]->.a;(nwr(area.a)[\"email\"][\"name\"];nwr(area.a)[\"contact:email\"][\"name\"];);out tags;";
+        foreach ($this->pitches($market) as $pitch) {
+            foreach ($pitch['match'] as $rule) {
+                [$tag, $value] = explode('=', $rule, 2);
+                $rules[$tag][$value] = $value;
+            }
+        }
+
+        $level = str_contains($area, '-') ? 'ISO3166-2' : 'ISO3166-1';
+        $query = "[out:json][timeout:30];area[\"$level\"=\"$area\"]->.a;(";
+
+        foreach ($rules as $tag => $values) {
+            $query .= "nwr(area.a)[\"$tag\"~\"^(".implode('|', $values).')$"][~"^(contact:)?email$"~"."]["name"];';
+        }
+
+        $query .= ');out tags;';
 
         foreach (config('prospects.servers') as $server) {
             $response = rescue(fn () => Http::withUserAgent('SwiftForge lead finder')->timeout(35)->asForm()->post($server, ['data' => $query]), report: false);

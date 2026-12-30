@@ -16,7 +16,7 @@ class Prospect extends Model
     /** Only these may still be written to. */
     public const OPEN = ['new', 'contacted'];
 
-    protected $fillable = ['app', 'pitch', 'name', 'category', 'city', 'email', 'website', 'source_url', 'status', 'follow_up_on'];
+    protected $fillable = ['app', 'pitch', 'name', 'category', 'country', 'city', 'email', 'website', 'source_url', 'status', 'follow_up_on'];
 
     protected $attributes = ['status' => 'new'];
 
@@ -28,6 +28,11 @@ class Prospect extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(ProspectMessage::class);
+    }
+
+    public function countryName(): string
+    {
+        return config('prospects.markets')[$this->country]['name'] ?? $this->country;
     }
 
     public function appName(): string

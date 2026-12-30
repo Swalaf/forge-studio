@@ -24,16 +24,17 @@ class ProspectController extends Controller
 
     public function index(Request $request, ProspectSender $sender): View
     {
-        $filters = $request->validate(['view' => ['nullable', Rule::in(array_keys(self::VIEWS))], 'app' => ['nullable', Rule::in(array_keys(config('prospects.apps')))]]);
+        $filters = $request->validate(['view' => ['nullable', Rule::in(array_keys(self::VIEWS))], 'app' => ['nullable', Rule::in(array_keys(config('prospects.apps')))], 'country' => ['nullable', Rule::in(array_keys(config('prospects.markets')))]]);
         $view = $filters['view'] ?? 'waiting';
-        $inApp = fn (Builder $query) => $query->when($filters['app'] ?? null, fn (Builder $q, string $app) => $q->where('app', $app));
+        $chosen = fn (Builder $query) => $query->where(array_filter(['app' => $filters['app'] ?? null, 'country' => $filters['country'] ?? null]));
 
         return view('admin.prospects', [
             'dashTitle' => 'Forge Admin', 'dashSub' => 'Owner console', 'navGroups' => Nav::admin('prospects'),
             'view' => $view,
             'app' => $filters['app'] ?? null,
-            'messages' => $view === 'closed' ? null : $this->messages($view)->whereHas('prospect', $inApp)->with('prospect')->paginate(25)->withQueryString(),
-            'closed' => $view === 'closed' ? $inApp(Prospect::query())->whereNotIn('status', Prospect::OPEN)->latest('updated_at')->paginate(25)->withQueryString() : null,
+            'country' => $filters['country'] ?? null,
+            'messages' => $view === 'closed' ? null : $this->messages($view)->whereHas('prospect', $chosen)->with('prospect')->paginate(25)->withQueryString(),
+            'closed' => $view === 'closed' ? $chosen(Prospect::query())->whereNotIn('status', Prospect::OPEN)->latest('updated_at')->paginate(25)->withQueryString() : null,
             'counts' => Prospect::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'waiting' => $this->messages('waiting')->count(),
             'sentToday' => $sender->sentToday(),

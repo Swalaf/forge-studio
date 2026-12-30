@@ -48,7 +48,7 @@ Schedule::command('reviews:refresh-stats')->dailyAt('03:30')->withoutOverlapping
 Schedule::command('queue:work --queue=reviews --stop-when-empty --max-time=50 --timeout=80 --memory=192')->everyMinute()->withoutOverlapping(5)->runInBackground();
 
 // Looks for businesses only when switched on in Admin → Business leads. It writes drafts and contacts nobody.
-Schedule::command('prospects:find')->weeklyOn(0, '05:00')->withoutOverlapping();
+Schedule::command('prospects:find')->dailyAt('05:00')->withoutOverlapping();
 
 // One approved message at a time, on weekdays, up to the daily limit. Sends nothing until switched on there.
 Schedule::command('prospects:send')->everyTenMinutes()->withoutOverlapping();
