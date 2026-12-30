@@ -74,6 +74,9 @@
             <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="send_enabled" value="1" @checked($sendEnabled)> Send messages</label>
             <label style="display:flex;gap:9px;font-size:14px;align-items:flex-start"><input type="checkbox" name="auto_approve" value="1" @checked($autoApprove) style="margin-top:3px"> <span>Do not ask me first<span class="field-hint" style="display:block">Drafts go out by themselves. Untick to approve each one.</span></span></label>
             <div class="field"><label for="p-limit">Most messages per day</label><input id="p-limit" type="number" name="daily_limit" min="1" max="{{ config('prospects.max_daily_limit') }}" required value="{{ $limit }}"><div class="field-hint">Weekdays, {{ config('prospects.send_from_hour') }}:00 to {{ config('prospects.send_until_hour') }}:00 in the business's own country. Start small so your mailbox is not marked as spam.</div></div>
+            @foreach (\App\Support\OutreachMailboxes::all() as $mailer => $from)
+                <div class="field-hint">Sends from {{ $from }}@if ($why = \App\Support\OutreachMailboxes::problem($mailer)) <span style="color:var(--bad-text)">(resting after an error: {{ $why }})</span>@endif</div>
+            @endforeach
             <button class="btn btn-dark" style="justify-self:start">Save</button>
         </form>
         <p style="font-size:12px;color:var(--muted)">Business data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>

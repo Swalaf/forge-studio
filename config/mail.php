@@ -81,6 +81,46 @@ return [
             'timeout' => 20,
         ],
 
+        'outreach_2' => [
+            'transport' => 'smtp',
+            'scheme' => env('OUTREACH_MAIL_SCHEME'),
+            'host' => env('OUTREACH_MAIL_HOST'),
+            'port' => env('OUTREACH_MAIL_PORT', 465),
+            'username' => env('OUTREACH_MAIL_USERNAME_2'),
+            'password' => env('OUTREACH_MAIL_PASSWORD_2'),
+            'timeout' => 20,
+        ],
+
+        'outreach_3' => [
+            'transport' => 'smtp',
+            'scheme' => env('OUTREACH_MAIL_SCHEME'),
+            'host' => env('OUTREACH_MAIL_HOST'),
+            'port' => env('OUTREACH_MAIL_PORT', 465),
+            'username' => env('OUTREACH_MAIL_USERNAME_3'),
+            'password' => env('OUTREACH_MAIL_PASSWORD_3'),
+            'timeout' => 20,
+        ],
+
+        'outreach_4' => [
+            'transport' => 'smtp',
+            'scheme' => env('OUTREACH_MAIL_SCHEME'),
+            'host' => env('OUTREACH_MAIL_HOST'),
+            'port' => env('OUTREACH_MAIL_PORT', 465),
+            'username' => env('OUTREACH_MAIL_USERNAME_4'),
+            'password' => env('OUTREACH_MAIL_PASSWORD_4'),
+            'timeout' => 20,
+        ],
+
+        'outreach_5' => [
+            'transport' => 'smtp',
+            'scheme' => env('OUTREACH_MAIL_SCHEME'),
+            'host' => env('OUTREACH_MAIL_HOST'),
+            'port' => env('OUTREACH_MAIL_PORT', 465),
+            'username' => env('OUTREACH_MAIL_USERNAME_5'),
+            'password' => env('OUTREACH_MAIL_PASSWORD_5'),
+            'timeout' => 20,
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
@@ -122,6 +162,9 @@ return [
     */
 
     'outreach_from' => env('OUTREACH_MAIL_FROM', env('OUTREACH_MAIL_USERNAME')),
+
+    // Lead emails take turns between these. Only those with a username are used.
+    'outreach_mailers' => ['outreach', 'outreach_2', 'outreach_3', 'outreach_4', 'outreach_5'],
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),

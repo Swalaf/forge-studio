@@ -13,14 +13,14 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 
-/** A plain-text message to one business, from the separate outreach mailbox. */
+/** A plain-text message to one business, from a separate outreach mailbox. */
 class ProspectEmail extends Mailable
 {
-    public function __construct(public ProspectMessage $prospectMessage) {}
+    public function __construct(public ProspectMessage $prospectMessage, public string $sender) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(from: new Address(config('mail.outreach_from'), $this->prospectMessage->prospect->appName()), subject: $this->prospectMessage->subject);
+        return new Envelope(from: new Address($this->sender, $this->prospectMessage->prospect->appName()), subject: $this->prospectMessage->subject);
     }
 
     public function headers(): Headers
