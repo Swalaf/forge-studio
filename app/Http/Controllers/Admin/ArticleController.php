@@ -39,6 +39,7 @@ class ArticleController extends Controller
             'writerReady' => $writer->isConfigured(),
             'writerPaused' => $writer->isPaused(),
             'weekly' => $writer->weeklyLimit(),
+            'autoPublish' => $writer->publishesByItself(),
         ]);
     }
 
@@ -74,6 +75,7 @@ class ArticleController extends Controller
     {
         $data = $request->validate(['drafts_per_week' => ['required', 'integer', 'min:0', 'max:7']]);
         Setting::put(DraftWriter::WEEKLY_SETTING, (string) $data['drafts_per_week'], 'marketing');
+        Setting::put(DraftWriter::AUTO_SETTING, $request->boolean('auto_publish') ? '1' : '0', 'marketing');
         AuditLog::record('blog.weekly_drafts', null, ['per_week' => $data['drafts_per_week']]);
 
         return back()->with('status', 'Saved.');

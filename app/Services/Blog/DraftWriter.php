@@ -16,11 +16,13 @@ use RuntimeException;
  * Writes first drafts with Google's Gemini API, whose free tier is enough for
  * a few articles a week. Off until GEMINI_API_KEY is set. Google may use free
  * requests to improve its products, so only public script details are sent.
- * It only ever produces drafts: publishing always needs an admin.
+ * Drafts wait for an admin unless the owner switches on publishing by itself.
  */
 class DraftWriter
 {
     public const WEEKLY_SETTING = 'blog_drafts_per_week';
+
+    public const AUTO_SETTING = 'blog_auto_publish';
 
     /** No automatic drafts while this many are still waiting for a review. */
     public const MAX_WAITING = 5;
@@ -44,6 +46,31 @@ class DraftWriter
         return (int) Setting::get(self::WEEKLY_SETTING, 0);
     }
 
+    public function publishesByItself(): bool
+    {
+        return Setting::get(self::AUTO_SETTING) === '1';
+    }
+
+    /** Adds the configured questions once nothing is left to write. */
+    public function planKeywords(): void
+    {
+        if ($this->weeklyLimit() === 0 || Article::posts()->where('status', 'idea')->whereNull('draft_error')->exists()) {
+            return;
+        }
+
+        $lists = config('blog.keywords');
+
+        for ($round = 0; $round < max(array_map('count', $lists)); $round++) {
+            foreach ($lists as $name => $keywords) {
+                $product = isset($keywords[$round]) ? Product::software()->live()->named($name)->first() : null;
+
+                if ($product) {
+                    Article::plan($keywords[$round], $product);
+                }
+            }
+        }
+    }
+
     /** The next article to write: one an admin asked for, or an idea within the weekly number. */
     public function next(): ?Article
     {
@@ -56,6 +83,12 @@ class DraftWriter
 
         if (Article::where('ai_drafted_at', '>=', now()->subWeek())->count() >= $this->weeklyLimit()
             || Article::where('status', 'draft')->count() >= self::MAX_WAITING) {
+            return null;
+        }
+
+        // Publishing by itself spreads the week's articles out instead of posting them all at once.
+        $limit = $this->weeklyLimit();
+        if ($this->publishesByItself() && $limit > 0 && Article::where('ai_drafted_at', '>', now()->subHours(intdiv(168, $limit)))->exists()) {
             return null;
         }
 
@@ -146,9 +179,9 @@ class DraftWriter
 
         Answer the reader's question in the first paragraph, then go into useful detail: steps, examples, costs to plan for, mistakes to avoid. Use plain, short sentences and descriptive headings. Aim for 900 to 1,400 words.
 
-        Only state facts about our scripts that are in the brief. Never invent features, prices, customers, results, statistics, quotes or reviews. If you state a specific fact from general knowledge that could be wrong or out of date, such as a price, limit, version or law, put [CHECK: what to confirm] right after it. An editor checks every mark before publishing.
+        Only state facts about our scripts that are in the brief. Never invent features, prices, customers, results, statistics, quotes or reviews. If you state a specific fact from general knowledge that could be wrong or out of date, such as a price, limit, version or law, put [CHECK: what to confirm] right after it. An article with a mark is held back until an editor checks it, so leave out anything you are unsure of when the article works without it.
 
-        Mention our script only where it truly helps the reader, and say plainly when something else would suit them better.
+        When the brief names our script, finish with a short section recommending it as a way to solve the reader's problem, with a link to its page. Say plainly who it does not suit.
 
         body_markdown is Markdown without a top-level title and without the questions, which go in faqs. summary is at most 155 characters. Write 3 to 5 faqs that add something the article does not already say.
         TEXT;
