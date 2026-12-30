@@ -18,7 +18,7 @@
         @endif
         @if ($view === 'waiting' && $messages->isNotEmpty())
             <form id="approve-form" method="POST" action="{{ route('admin.prospects.approve') }}" class="card card-pad" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">@csrf
-                <button class="btn btn-dark">Approve ticked messages</button><span style="font-size:13px;color:var(--muted)">Read each one first. The address and an unsubscribe link are added at the bottom.</span>
+                <button class="btn btn-dark">Approve ticked messages</button><span style="font-size:13px;color:var(--muted)">Read each one first. Our current discount and call booking link (SwiftForge only), the address and an unsubscribe link are added at the bottom.</span>
             </form>
         @endif
         @foreach ($messages ?? [] as $message)

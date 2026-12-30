@@ -1,4 +1,8 @@
 {!! $body !!}
+@foreach ($extras as $line)
+
+{!! $line !!}
+@endforeach
 
 --
 {!! $app !!}

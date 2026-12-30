@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\ProspectEmail;
+use App\Models\Coupon;
 use App\Models\Lead;
 use App\Models\Product;
 use App\Models\Prospect;
@@ -163,6 +164,19 @@ class ProspectTest extends TestCase
         $body = ProspectMessage::sole()->body;
         $this->assertStringContainsString('Try the live demo free: https://demo.example', $body);
         $this->assertStringContainsString('https://wa.me/2348000000000', $body);
+    }
+
+    public function test_the_discount_is_only_promised_while_it_runs(): void
+    {
+        $this->product('SwiftDesk');
+        $this->find([['name' => 'Lake Inn', 'tourism' => 'hotel', 'email' => 'd@lake.example']]);
+        $coupon = Coupon::create(['code' => 'WELCOME10', 'type' => 'percent', 'value' => 10, 'first_purchase_only' => true, 'is_advertised' => true]);
+        config(['mail.outreach_from' => 'hello@outreach.example']);
+        $mail = fn () => new ProspectEmail(ProspectMessage::sole());
+
+        $mail()->assertSeeInText('10% off your first script with code WELCOME10')->assertSeeInText(route('calls.create'));
+        $coupon->update(['is_active' => false]);
+        $mail()->assertDontSeeInText('WELCOME10');
     }
 
     public function test_searches_take_turns_between_countries(): void
