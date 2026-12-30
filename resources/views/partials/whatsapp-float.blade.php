@@ -1,10 +1,11 @@
 {{-- Floating WhatsApp click-to-chat bubble. Styles are inline and the icon is
      hard-sized so the button stays small even if app.css is stale or cached. --}}
-@if ($whatsappNumber = \App\Support\Contact::whatsappNumber())
 @php
     $waTopic = trim(html_entity_decode($__env->yieldContent('whatsapp_topic'), ENT_QUOTES));
     $waText = 'Hello '.\App\Support\Seo::siteName().', '.($waTopic !== '' ? 'I have an enquiry about '.$waTopic.'.' : 'I have an enquiry.');
+    $waUrl = \App\Support\Contact::whatsappUrl($waText);
 @endphp
+@if ($waUrl)
 <style>
     .wa-chat{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:56px;height:56px;max-width:56px;max-height:56px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25D366;color:#fff;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.22);transition:transform .15s ease,background-color .15s ease;box-sizing:border-box}
     .wa-chat:hover{background:#1EBE5A;transform:scale(1.06)}
@@ -16,7 +17,7 @@
     @media (prefers-reduced-motion:reduce){.wa-chat{transition:none}.wa-chat:hover{transform:none}}
     @media print{.wa-chat{display:none}}
 </style>
-<a href="https://wa.me/{{ $whatsappNumber }}?text={{ rawurlencode($waText) }}"
+<a href="{{ $waUrl }}"
    class="wa-chat"
    target="_blank"
    rel="noopener noreferrer"

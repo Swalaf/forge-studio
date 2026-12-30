@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BacklinkController;
+use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\BundleController;
 use App\Http\Controllers\Admin\CommandCentreController;
 use App\Http\Controllers\Admin\ContentController;
@@ -39,6 +40,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/', OverviewController::class)->name('overview');
+
+    Route::get('/calls', [BookingController::class, 'index'])->name('calls.index');
+    Route::put('/calls/settings', [BookingController::class, 'settings'])->name('calls.settings');
+    Route::put('/calls/{booking}', [BookingController::class, 'update'])->whereNumber('booking')->name('calls.update');
 
     Route::get('/growth', GrowthController::class)->name('growth.index');
 

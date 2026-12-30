@@ -43,6 +43,9 @@
 </head>
 <body>
 
+@if ($siteOffer && ! request()->routeIs('login', 'register', 'password.*', 'checkout.*', 'bundles.checkout*', 'subscribe.*', 'unsubscribe'))
+    <div class="offer-bar"><strong>{{ $siteOffer->label() }}{{ $siteOffer->first_purchase_only ? ' your first script' : ' every script' }}</strong> with code <strong class="mono">{{ $siteOffer->code }}</strong>{{ $siteOffer->ends_at ? ' until '.$siteOffer->ends_at->format('j M Y, H:i').' UTC' : '' }}. We add it for you at checkout. <a href="{{ route('market.browse') }}">Browse scripts</a></div>
+@endif
 <header class="site-header">
     <div class="site-header-row">
         <a href="{{ route('home') }}" class="brand">
@@ -59,7 +62,9 @@
         <nav class="site-nav">
             <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'is-active' : '' }}">Home</a>
             <a href="{{ route('market.browse') }}" class="{{ request()->routeIs('market.browse') ? 'is-active' : '' }}">Marketplace</a>
+            <a href="{{ route('demos') }}" class="{{ request()->routeIs('demos') ? 'is-active' : '' }}">Live demos</a>
             <a href="{{ route('acquisitions.index') }}" class="{{ request()->routeIs('acquisitions.*') ? 'is-active' : '' }}">Projects for sale</a>
+            @if ($navCategories->count() > 1)
             <details class="nav-dropdown">
                 <summary>Product</summary>
                 <div class="nav-dropdown-menu">
@@ -70,12 +75,14 @@
                     @endforeach
                 </div>
             </details>
+            @endif
             <a href="{{ route('hire-us') }}" class="{{ request()->routeIs('hire-us*') ? 'is-active' : '' }}">Custom development</a>
-            <a href="{{ auth()->check() && auth()->user()->role === 'author' ? route('author.products.create') : route('register', ['role' => 'author']) }}" class="{{ request()->routeIs('author.products.create') ? 'is-active' : '' }}">Submit</a>
+            <a href="{{ route('calls.create') }}" class="{{ request()->routeIs('calls.*') ? 'is-active' : '' }}">Book a call</a>
             <details class="nav-dropdown">
                 <summary class="{{ request()->routeIs('author.*', 'developers.*') ? 'is-active' : '' }}">Developer</summary>
                 <div class="nav-dropdown-menu">
                     <a href="{{ auth()->check() && auth()->user()->role === 'author' ? route('author.overview') : route('login', ['role' => 'author']) }}">{{ auth()->check() && auth()->user()->role === 'author' ? 'Developer dashboard' : 'Developer sign in' }}</a>
+                    <a href="{{ auth()->check() && auth()->user()->role === 'author' ? route('author.products.create') : route('register', ['role' => 'author']) }}">Submit a product</a>
                     <a href="{{ route('developers.licensing') }}">Licensing guide</a>
                     <a href="{{ route('developers.licensing.client') }}">Download licence client <span>PHP</span></a>
                 </div>
@@ -126,15 +133,17 @@
                         <span class="brand-sub">by Forge Studio</span>
                     </span>
                 </a>
-                <p>Production software, vetted and shipped — plus the engineering team behind it, one click away.</p>
+                <p>Software you buy once and run yourself, for buyers in every country. The team that builds it is one message away.</p>
             </div>
             <div class="footer-col">
                 <div class="footer-col-title">Marketplace</div>
                 <a href="{{ route('market.browse') }}">Browse all products</a>
+                <a href="{{ route('demos') }}">Live demos</a>
                 <a href="{{ route('bundles.index') }}">Bundles</a>
                 <a href="{{ route('acquisitions.index') }}">Buy one-time projects</a>
                 <a href="{{ route('market.browse') }}">Studio originals</a>
                 <a href="{{ route('hire-us') }}">Hire the studio</a>
+                <a href="{{ route('calls.create') }}">Book a free call</a>
             </div>
             <div class="footer-col">
                 <div class="footer-col-title">Developers</div>

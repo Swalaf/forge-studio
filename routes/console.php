@@ -38,6 +38,9 @@ Schedule::call(fn () => Setting::put(CommandCentre::HEARTBEAT_SETTING, now()->to
 Schedule::command('reports:owner')->hourlyAt(10)->withoutOverlapping();
 Schedule::command('reports:owner --weekly')->weeklyOn(1, '07:00')->withoutOverlapping();
 
+// Calls booked on the site: one reminder to each side, within the hour before.
+Schedule::command('calls:remind')->everyFiveMinutes()->withoutOverlapping();
+
 // Asks nobody until review requests are switched on in Admin → Review requests, or a campaign is started there.
 Schedule::command('reviews:request')->everyFifteenMinutes()->withoutOverlapping();
 

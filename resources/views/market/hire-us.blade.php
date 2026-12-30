@@ -6,7 +6,8 @@
     <div class="container" style="padding:clamp(40px,6vw,72px) clamp(16px,4vw,32px) clamp(36px,5vw,64px);text-align:center">
         <div class="eyebrow" style="color:#A8B0C4">Forge Studio · Engineering services</div>
         <h1 style="margin:16px auto 0;font-size:clamp(30px,5.2vw,54px);line-height:1.08;letter-spacing:-0.04em;font-weight:800;max-width:17ch">Need customization, development or installation? Hire us.</h1>
-        <p style="margin:18px auto 0;font-size:17px;line-height:1.65;color:#B9C0D0;max-width:64ch">The same engineers who build the marketplace take on client work. Scoped in 24 hours, fixed price, shipped in sprints you can watch.</p>
+        <p style="margin:18px auto 0;font-size:17px;line-height:1.65;color:#B9C0D0;max-width:64ch">The people who build the scripts here also take on client work, for clients in any country. You get a quote within 24 hours and a fixed price before we start.</p>
+        <x-contact-buttons style="justify-content:center;margin-top:26px" message="Hello, I want something customised or built. Here is what I need: " topic="custom" />
     </div>
 </section>
 

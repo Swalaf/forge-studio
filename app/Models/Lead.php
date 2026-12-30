@@ -63,7 +63,7 @@ class Lead extends Model
     public function calculateScore(): int
     {
         $score = $this->isSubscribed() ? 10 : 0;
-        $score += ServiceRequest::where('contact_email', $this->email)->exists() ? 30 : 0;
+        $score += ServiceRequest::where('contact_email', $this->email)->exists() || Booking::where('email', $this->email)->exists() ? 30 : 0;
 
         if ($this->user) {
             $score += 10;

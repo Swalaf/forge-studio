@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\Coupon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,7 +42,9 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function ($view) {
             $view->with('navCategories', Category::withCount(['products' => fn ($q) => $q->live()])
-                ->orderBy('name')->get());
+                ->orderBy('name')->get()->where('products_count', '>', 0));
+            $visitor = auth()->user();
+            $view->with('siteOffer', $visitor === null || $visitor->isCustomer() ? Coupon::siteWide($visitor) : null);
         });
     }
 }

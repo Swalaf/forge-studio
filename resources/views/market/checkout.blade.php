@@ -235,7 +235,7 @@
                     </div>
                 </div>
             </div>
-            <p class="co-help">Questions before buying? <a href="{{ route('market.show', $product) }}">See product details</a></p>
+            <p class="co-help">Questions before buying? @if ($helpUrl = \App\Support\Contact::whatsappUrl('Hello, I am at the checkout for '.$product->title.' and I have a question.'))<a href="{{ $helpUrl }}" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a> or @endif<a href="{{ route('market.show', $product) }}">see product details</a></p>
         </aside>
     </form>
 
