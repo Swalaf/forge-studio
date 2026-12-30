@@ -82,8 +82,8 @@ return [
             'markets' => ['US', 'IN'],
             'match' => ['office=it', 'office=advertising_agency', 'office=graphic_design', 'office=telecommunication', 'office=web_design', 'shop=computer'],
             'path' => '/market',
-            'subject' => 'Ready-made software {business} can put its own name on',
-            'body' => "Do clients ask {business} for things like an online course site, a chat assistant, SMS or email marketing?\n\nSwiftForge sells the full source code of finished products for exactly that. You buy once, put it on your own server and change the branding for your client. Each one has a live demo, so you can judge the work before you pay.",
+            'subject' => 'Ready-made software for {business} clients',
+            'body' => "Do clients ask {business} for things like an online course site, a chat assistant, SMS or email marketing?\n\nSwiftForge sells finished products for exactly that, with the full source code. You buy one licence for each client's site, install it on their server and change the branding. Each one has a live demo, so you can judge the work before you pay.",
         ],
         'swiftforge-lms' => [
             'app' => 'swiftforge',
