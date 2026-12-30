@@ -37,7 +37,7 @@
                             <span class="co-mark"></span>
                             <span class="co-opt-body">
                                 <span class="co-opt-title">Card, bank or USSD <span class="co-tag accent">via Paystack</span></span>
-                                <span class="co-opt-desc">Popular for buyers in Nigeria and Africa.</span>
+                                <span class="co-opt-desc">Cards and local payment methods across Africa.</span>
                             </span>
                         </label>
                     @endif

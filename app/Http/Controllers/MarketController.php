@@ -10,6 +10,7 @@ use App\Services\Growth\DeveloperCredibility;
 use App\Services\Reviews\MarketplaceStats;
 use App\Services\Reviews\ReviewStats;
 use App\Services\Reviews\ReviewSubmitter;
+use App\Support\BuyerNeeds;
 use App\Support\ReviewSettings;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -31,7 +32,8 @@ class MarketController extends Controller
             'featured' => $featured,
             'popular' => $popular,
             'releases' => $releases,
-            'categories' => $categories,
+            'categories' => $categories->where('products_count', '>', 0),
+            'needs' => BuyerNeeds::live(),
             'marketplace' => MarketplaceStats::all(),
             'testimonials' => ReviewSettings::get('show_testimonials') ? $this->testimonials() : collect(),
             'credibility' => ReviewSettings::get('show_developers') ? $this->credibility->all() : null,
@@ -51,6 +53,16 @@ class MarketController extends Controller
             ->orderByDesc('is_featured')->orderByRaw('coalesce(reviewed_on, published_at) desc')->limit(9)->pluck('id')->all());
 
         return Review::published()->with('product', 'customer')->findMany($ids)->sortBy(fn (Review $review) => array_search($review->id, $ids, true))->values();
+    }
+
+    /** Every script that can be tried before paying. */
+    public function demos(): View
+    {
+        return view('market.demos', [
+            'products' => Product::software()->live()->whereNotNull('demo_url')->where('demo_url', '!=', '')
+                ->with('banner')->orderByDesc('sales_count')->get()
+                ->sortBy(fn (Product $product) => blank($product->demo_credentials))->values(),
+        ]);
     }
 
     public function browse(Request $request): View

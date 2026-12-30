@@ -21,8 +21,12 @@
                 <div class="eyebrow" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#C9CEDB">
                     Built &amp; vetted by Forge Studio
                 </div>
-                <h1>Production software you can ship this week.</h1>
-                <p>Scripts, SaaS starters, apps and plugins — built in-house, plus hand-approved work from independent developers. Every listing reviewed before it goes live.</p>
+                <h1 style="margin-top:18px">Launch your own software this week.</h1>
+                <p>Buy a finished script once and run it under your own name, anywhere in the world. Try the live demos free, then pay in US dollars. If it is not quite right, we change it for you.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
+                    <a href="{{ route('demos') }}" class="btn btn-light">Try the live demos free</a>
+                    <a href="{{ route('calls.create') }}" class="btn btn-on-dark">Book a free call</a>
+                </div>
 
                 <form action="{{ route('market.browse') }}" class="hero-search">
                     <input type="text" name="q" placeholder="Search software, scripts, SaaS &amp; solutions…">
@@ -57,6 +61,21 @@
     </div>
 </section>
 
+@if ($needs->isNotEmpty())
+<section class="container home-section" style="margin-top:clamp(34px,5vw,56px)" aria-labelledby="needs-title">
+    <div class="section-head"><div><div class="eyebrow eyebrow-accent">Start here</div><h2 id="needs-title">What do you want to do?</h2></div></div>
+    <div class="needs">
+        @foreach ($needs as $need)
+            <a href="{{ route('market.show', $need['product']) }}" class="card need">
+                <strong>{{ $need['want'] }}</strong>
+                <span>{{ $need['who'] }}</span>
+                <span class="need-foot"><b>{{ $need['product']->title }}</b> {{ $need['product']->priceFormatted() }}, one-time</span>
+            </a>
+        @endforeach
+    </div>
+</section>
+@endif
+
 <div class="container" style="padding-top:clamp(34px,5vw,56px)">
     <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px;flex-wrap:wrap">
         <div>
@@ -74,6 +93,9 @@
     </div>
 </div>
 
+@include('market.partials.confidence')
+
+@if ($categories->count() > 1)
 <div class="container" style="padding-top:clamp(32px,5vw,52px)">
     <h2 style="margin-bottom:18px;font-size:22px;letter-spacing:-0.025em;font-weight:750">Browse by category</h2>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
@@ -86,6 +108,7 @@
         @endforeach
     </div>
 </div>
+@endif
 
 <div class="container" style="padding-top:clamp(32px,5vw,52px);display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:40px">
     <div>
@@ -134,13 +157,10 @@
 @include('market.partials.developers')
 
 <section class="container" style="margin-top:64px">
-    <div style="background:linear-gradient(120deg,#0B0F19 0%,#171E33 55%,oklch(0.36 0.13 268) 100%);border-radius:26px;padding:clamp(26px,4.4vw,56px);color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:48px;align-items:center">
-        <div>
-            <div class="eyebrow" style="color:#A8B0C4">Forge Studio · Engineering services</div>
-            <h2 style="margin-top:14px;font-size:clamp(27px,3.8vw,42px);line-height:1.12;letter-spacing:-0.035em;font-weight:800;max-width:18ch">Need it customized? Hire our development team.</h2>
-            <p style="margin-top:16px;font-size:16px;line-height:1.65;color:#B9C0D0;max-width:56ch">Feature builds, integrations, white-labeling and full custom products — delivered by the engineers behind the marketplace. Fixed scope, fixed price, 24-hour quotes.</p>
-            <a href="{{ route('hire-us') }}" class="btn btn-dark" style="height:50px;padding:0 26px;border-radius:13px;background:#fff;color:#0B0F19;margin-top:28px;display:inline-flex">Start your project →</a>
-        </div>
+    <div style="background:linear-gradient(120deg,#0B0F19 0%,#171E33 55%,oklch(0.36 0.13 268) 100%);border-radius:26px;padding:clamp(26px,4.4vw,56px);color:#fff">
+        <h2 style="font-size:clamp(27px,3.8vw,42px);line-height:1.12;letter-spacing:-0.035em;font-weight:800;max-width:20ch">Not quite what you need? We will build it your way.</h2>
+        <p style="margin-top:16px;font-size:16px;line-height:1.65;color:#B9C0D0;max-width:60ch">New features, your own branding, other languages, integrations or something completely new. You get a fixed price before we start. WhatsApp is the quickest way to reach us.</p>
+        <x-contact-buttons style="margin-top:28px" message="Hello, I want something customised or built. Here is what I need: " topic="custom" />
     </div>
 </section>
 

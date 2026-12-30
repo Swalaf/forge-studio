@@ -23,7 +23,7 @@ class Seo
 
     public static function defaultDescription(): string
     {
-        return 'Buy production-ready PHP & Laravel scripts with genuine licence keys, free updates, developer support and optional installation. Pay by card, bank transfer or crypto.';
+        return 'Buy production-ready PHP & Laravel scripts with genuine licence keys, free updates, developer support and optional installation. Pay by card, bank transfer or crypto, from any country.';
     }
 
     public static function verificationCode(): ?string

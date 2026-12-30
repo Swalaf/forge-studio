@@ -6,6 +6,7 @@ This page explains what {site} ({url}) knows about you and why. The site is run 
 - **Orders:** what you bought, when, the price, and how you paid. Card details go straight to the payment provider. We never see or store the full card number.
 - **Licences:** the domain a script is installed on, and the IP address of its licence checks.
 - **Messages:** support tickets, enquiries, reviews and emails you send us.
+- **Calls you book:** your name, email, WhatsApp number, time zone and what you want to talk about.
 - **Email sign-up:** your address and when you confirmed it.
 - **Visits:** the first page opened, the kind of source that brought the visit (such as a search engine or video), and whether a script or checkout was viewed. This record does not hold your IP address.
 - **Partners and authors:** the payout details you give us.

@@ -5,6 +5,7 @@ namespace App\Services\Growth;
 use App\Models\AffiliateCommission;
 use App\Models\Article;
 use App\Models\Backlink;
+use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\Lead;
 use App\Models\Order;
@@ -92,6 +93,7 @@ class CommandCentre
     {
         return array_values(array_filter([
             ['count' => Ticket::whereIn('status', ['open', 'breaching'])->count(), 'label' => 'Support tickets to answer', 'url' => route('admin.tickets.index')],
+            ['count' => Booking::upcoming()->count(), 'label' => 'Calls booked with you', 'url' => route('admin.calls.index')],
             ['count' => ServiceRequest::where('status', 'open')->count(), 'label' => 'Enquiries to answer', 'url' => route('admin.requests.index')],
             ['count' => ProductVersion::where('status', 'pending')->count(), 'label' => 'Script versions to review', 'url' => route('admin.review.index')],
             ['count' => Review::where('status', 'pending')->count(), 'label' => 'Customer reviews to check', 'url' => route('admin.reviews.index', ['tab' => 'pending'])],

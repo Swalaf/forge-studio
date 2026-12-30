@@ -23,6 +23,8 @@ class SeoController extends Controller
         $urls = [
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
             ['loc' => route('market.browse'), 'priority' => '0.9', 'changefreq' => 'daily'],
+            ['loc' => route('demos'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+            ['loc' => route('calls.create'), 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => route('acquisitions.index'), 'priority' => '0.6', 'changefreq' => 'weekly'],
             ['loc' => route('developers.licensing'), 'priority' => '0.6', 'changefreq' => 'monthly'],
             ['loc' => route('hire-us'), 'priority' => '0.5', 'changefreq' => 'monthly'],
@@ -92,7 +94,7 @@ class SeoController extends Controller
         $products = Product::software()->live()->with('category')->orderBy('title')->get();
 
         $out = ["# {$site}", '', '> '.Seo::defaultDescription(), ''];
-        $out[] = "{$site} is a marketplace for self-hosted PHP and Laravel scripts. Every purchase comes with a licence key that activates the script on the buyer's domain, access to updates, ".config('support.free_months', 1).' month of free developer support, optional paid installation, and checkout by card, bank transfer or crypto. Prices are in US dollars.';
+        $out[] = "{$site} is a marketplace for self-hosted PHP and Laravel scripts. Every purchase comes with a licence key that activates the script on the buyer's domain, access to updates, ".config('support.free_months', 1).' month of free developer support, optional paid installation, and checkout by card, bank transfer or crypto. Prices are in US dollars, and buyers can be in any country.';
         $out[] = '';
         $out[] = '## Scripts for sale';
         $out[] = '';
@@ -129,6 +131,8 @@ class SeoController extends Controller
         $out[] = '## Key pages';
         $out[] = '';
         $out[] = '- [Browse the marketplace]('.route('market.browse').'): all scripts, filter by category, search.';
+        $out[] = '- [Live demos]('.route('demos').'): try the scripts free, with a demo login.';
+        $out[] = '- [Book a free call]('.route('calls.create').'): talk to the developers, in your own time zone.';
         $out[] = '- [Projects for sale]('.route('acquisitions.index').'): whole software projects available to acquire.';
         $out[] = '- [Hire the studio]('.route('hire-us').'): custom development requests.';
         $out[] = '- [Partner programme]('.route('partners').'): commission rates and terms for people who recommend our scripts.';

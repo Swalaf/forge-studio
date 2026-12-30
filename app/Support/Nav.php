@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AcquisitionBid;
 use App\Models\AcquisitionOffer;
 use App\Models\Article;
+use App\Models\Booking;
 use App\Models\Product;
 use App\Models\ProductVersion;
 use App\Models\Review;
@@ -35,6 +36,7 @@ class Nav
                     self::item('command', 'Command centre', 'admin.command.index', '⚑', $active),
                     self::item('launch', 'Launch checklist', 'admin.launch.index', '☑', $active),
                     self::item('growth', 'Growth & traffic', 'admin.growth.index', '↗', $active),
+                    self::item('calls', 'Calls', 'admin.calls.index', '☏', $active, Booking::upcoming()->count() ?: null),
                     self::item('leads', 'Leads', 'admin.leads.index', '☻', $active),
                     self::item('emails', 'Email marketing', 'admin.emails.index', '✉', $active),
                     self::item('blog', 'Blog & keywords', 'admin.articles.index', '✎', $active, Article::where('status', 'draft')->count() ?: null),

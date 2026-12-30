@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DeveloperDocsController;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [MarketController::class, 'home'])->name('home');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
+Route::get('/demos', [MarketController::class, 'demos'])->name('demos');
 Route::get('/market', [MarketController::class, 'browse'])->name('market.browse');
 Route::get('/market/{product:slug}', [MarketController::class, 'show'])->name('market.show');
 
@@ -61,6 +63,14 @@ Route::middleware('signed')->group(function () {
 
 Route::get('/hire-us', [ServiceRequestController::class, 'create'])->name('hire-us');
 Route::post('/hire-us', [ServiceRequestController::class, 'store'])->name('hire-us.store');
+
+Route::get('/book-a-call', [BookingController::class, 'create'])->name('calls.create');
+Route::post('/book-a-call', [BookingController::class, 'store'])->middleware('throttle:15,60')->name('calls.store');
+Route::middleware('signed:utm_source,utm_medium,utm_campaign,fbclid,gclid')->group(function () {
+    Route::get('/calls/{booking}', [BookingController::class, 'show'])->whereNumber('booking')->name('calls.show');
+    Route::get('/calls/{booking}/calendar', [BookingController::class, 'calendar'])->whereNumber('booking')->name('calls.calendar');
+    Route::post('/calls/{booking}/cancel', [BookingController::class, 'cancel'])->whereNumber('booking')->name('calls.cancel');
+});
 
 Route::get('/market/{product:slug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1')->name('reviews.index');
 Route::post('/market/{product:slug}/reviews', [ReviewController::class, 'store'])

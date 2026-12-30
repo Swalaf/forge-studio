@@ -156,25 +156,25 @@
                     <strong>{{ $coupon->label() }}{{ $coupon->first_purchase_only ? ' your first purchase' : '' }}</strong> with code <strong class="mono">{{ $coupon->code }}</strong>.
                     @if ($coupon->ends_at) Ends {{ $coupon->ends_at->format('d M Y, H:i') }} UTC.@endif
                     @if ($couponLeft !== null) {{ $couponLeft }} {{ Str::plural('use', $couponLeft) }} left.@endif
+                    <div style="margin-top:3px">You pay <strong>{{ \App\Models\Product::money($product->currentPriceCents() - $coupon->discountCents($product->currentPriceCents())) }}</strong>. We add the code for you at checkout.</div>
                 </div>
             @endif
             <a href="{{ route('checkout.create', ['product' => $product] + ($coupon ? ['coupon' => $coupon->code] : [])) }}" class="btn btn-dark btn-block" style="height:50px;margin-top:18px">Buy now — {{ $product->priceFormatted() }}</a>
             @if ($product->demo_url)
-                <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px" target="_blank" rel="noopener">Live demo ↗</a>
+                <a href="{{ $product->demo_url }}" class="btn btn-outline btn-block" style="height:46px;margin-top:10px" target="_blank" rel="noopener">{{ $product->demo_credentials ? 'Try the live demo free' : 'See it live' }} ↗</a>
             @endif
             @if ($product->documentation_url)
                 <a href="{{ $product->documentation_url }}" class="btn btn-ghost btn-block" style="height:42px;margin-top:8px" target="_blank" rel="noopener">Documentation ↗</a>
             @endif
-            @if ($product->demo_credentials)
-                <div style="margin-top:12px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--border-soft)">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                        <span style="font-size:12px;font-weight:700;color:#39404F">Demo login</span>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="(function(b){var t=document.getElementById('demo-login').textContent.trim();var d=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(d)}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');d()}catch(e){}document.body.removeChild(a)}})(this)">Copy</button>
-                    </div>
-                    <div id="demo-login" class="mono" style="margin-top:6px;font-size:12.5px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere">{{ $product->demo_credentials }}</div>
-                </div>
-            @endif
+            <x-demo-login :product="$product" style="margin-top:12px" />
+            <ul class="assure">
+                @if ($product->demo_url && $product->demo_credentials)<li>Try the full demo free before you pay</li>@endif
+                @if (isset(\App\Models\LegalPage::published()['refunds']))<li><a href="{{ route('legal.show', 'refunds') }}">14-day refund policy</a> if it does not work as described and we cannot fix it</li>@endif
+                <li>Your card details go straight to the payment provider. We never see them.</li>
+                <li>Download and licence key in your account right after payment</li>
+            </ul>
         </div>
+        <x-talk-to-us :product="$product" />
         @foreach ($bundles as $bundle)
             <a href="{{ route('bundles.show', $bundle) }}" class="card card-pad" style="display:grid;gap:6px;color:inherit">
                 <div style="font-weight:720">Save {{ \App\Models\Product::money($bundle->savingCents()) }} with {{ $bundle->title }}</div>
