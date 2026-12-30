@@ -77,13 +77,7 @@
 
             <div style="margin-top:22px">{!! $products->links() !!}</div>
 
-            <div style="margin-top:22px;background:#0B0F19;border-radius:18px;padding:24px 28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;color:#fff">
-                <div style="flex:1;min-width:260px">
-                    <div style="font-size:18px;font-weight:750">Can't find the exact fit?</div>
-                    <div style="font-size:13.5px;color:#B9C0D0;margin-top:5px">Tell us what you need — we'll customize a listing or build it from scratch.</div>
-                </div>
-                <a href="{{ route('hire-us') }}" class="btn btn-dark" style="background:#fff;color:#0B0F19">Hire the studio →</a>
-            </div>
+            <x-talk-to-us style="margin-top:22px" />
         </div>
     </div>
 </div>

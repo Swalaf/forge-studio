@@ -40,6 +40,14 @@ class Contact
         return strlen($digits) >= 8 && strlen($digits) <= 15 ? $digits : null;
     }
 
+    /** A link that opens WhatsApp with the message already typed, or null when no number is set. */
+    public static function whatsappUrl(string $message): ?string
+    {
+        $number = self::whatsappNumber();
+
+        return $number ? 'https://wa.me/'.$number.'?text='.rawurlencode($message) : null;
+    }
+
     public static function forget(): void
     {
         Cache::forget(self::CACHE_KEY);

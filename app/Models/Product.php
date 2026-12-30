@@ -189,6 +189,22 @@ class Product extends Model
         return $this->status === 'live';
     }
 
+    /**
+     * The demo login split into its parts, however the seller typed it
+     * ("Email: a@b.c", "DEMO_ADMIN_EMAIL=a@b.c", "admin:a@b.c").
+     * Null when it does not hold one clear email and one clear password.
+     *
+     * @return array{email: string, password: string}|null
+     */
+    public function demoLogin(): ?array
+    {
+        $text = (string) $this->demo_credentials;
+        $emails = preg_match_all('/[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/i', $text, $email);
+        $passwords = preg_match_all('/pass(?:word)?\s*[:=]\s*(\S+)/i', $text, $password);
+
+        return $emails === 1 && $passwords === 1 ? ['email' => $email[0][0], 'password' => $password[1][0]] : null;
+    }
+
     public function downloadPath(): string
     {
         return 'products/'.$this->id.'/'.Str::slug(str_replace('.', '-', (string) $this->current_version)).'.zip';

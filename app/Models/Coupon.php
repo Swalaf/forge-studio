@@ -71,6 +71,17 @@ class Coupon extends Model
             ->first();
     }
 
+    /** The best code that works on every script, for the offer bar at the top of the site. */
+    public static function siteWide(?User $visitor = null): ?self
+    {
+        $bought = $visitor?->orders()->whereIn('status', ['paid', 'refunded'])->exists() ?? false;
+
+        return static::running()->where('is_advertised', true)->whereNull('product_id')->get()
+            ->filter(fn (self $coupon) => $coupon->usesLeft() !== 0 && ! ($coupon->first_purchase_only && $bought))
+            ->sortByDesc(fn (self $coupon) => $coupon->type === 'percent' ? $coupon->value * 100 : $coupon->value)
+            ->first();
+    }
+
     public function scopeRunning(Builder $query): Builder
     {
         return $query->where('is_active', true)
