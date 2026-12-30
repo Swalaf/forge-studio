@@ -26,7 +26,7 @@ class ReviewStats
     public static function refresh(int $productId): void
     {
         Cache::forget(self::key($productId));
-        Cache::forget(MarketplaceStats::CACHE_KEY);
+        Cache::memo()->forget(MarketplaceStats::CACHE_KEY);
         Cache::forget('home.testimonials');
         $summary = self::for($productId);
 

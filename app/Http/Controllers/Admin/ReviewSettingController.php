@@ -50,7 +50,7 @@ class ReviewSettingController extends Controller
             'badges' => $badges,
         ]);
         ReviewStats::refreshAll();
-        Cache::forget(MarketplaceStats::CACHE_KEY);
+        Cache::memo()->forget(MarketplaceStats::CACHE_KEY);
         AuditLog::record('review_settings.updated', null, $request->only('auto_publish', 'count_imported', 'show_testimonials', 'show_developers'));
 
         return back()->with('status', 'Settings saved.');

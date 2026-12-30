@@ -51,7 +51,7 @@ class MarketplaceStats
 
         Product::whereKey($product->id)->toBase()->update(['sales_count' => $total]);
         $product->forceFill(['sales_count' => $total])->syncOriginalAttribute('sales_count');
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 
     public static function refreshForOrder(Order $order): void
@@ -103,7 +103,7 @@ class MarketplaceStats
     /** @return array{total_sales: int, direct_sales: int, average: ?float, ratings: int, badges: array<int, list<string>>} */
     public static function all(): array
     {
-        return Cache::remember(self::CACHE_KEY, now()->addMinutes(10), function (): array {
+        return Cache::memo()->remember(self::CACHE_KEY, now()->addMinutes(10), function (): array {
             $products = Product::software()->live()->get();
             $ratings = (int) $products->sum('rating_count');
 
