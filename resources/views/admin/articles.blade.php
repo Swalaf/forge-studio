@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 @section('title', 'Blog & keywords')
 @section('content')
-<x-page-head eyebrow="Marketplace" title="Blog & keywords" subtitle="Plan what to write, review drafts, and see which articles bring visitors and sales. Nothing goes live until you approve it." />
+<x-page-head eyebrow="Marketplace" title="Blog & keywords" subtitle="Plan what to write, review drafts, and see which articles bring visitors and sales. Drafts wait for your approval unless you switch on publishing by itself." />
 @php $box = 'display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border-soft);color:inherit'; @endphp
 
 <h2 style="font-size:17px;font-weight:750;margin-bottom:10px">Waiting for your approval</h2>
@@ -60,6 +60,7 @@
                 <form method="POST" action="{{ route('admin.articles.weekly') }}" style="display:grid;gap:10px">
                     @csrf @method('PUT')
                     <div class="field"><label for="kw-weekly">Drafts to write by itself each week</label><input id="kw-weekly" type="number" name="drafts_per_week" min="0" max="7" value="{{ old('drafts_per_week', $weekly) }}"><div class="field-hint">0 means only when you ask. It pauses while {{ \App\Services\Blog\DraftWriter::MAX_WAITING }} drafts wait for you.</div></div>
+                    <label style="display:flex;gap:8px;font-size:13.5px;line-height:1.5"><input type="checkbox" name="auto_publish" value="1" @checked($autoPublish)> <span>Publish each one by itself when it passes the checks, and keep the keyword list filled from your scripts.</span></label>
                     <button class="btn btn-outline" style="justify-self:start">Save</button>
                 </form>
             @else

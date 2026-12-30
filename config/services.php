@@ -66,6 +66,10 @@ return [
     ],
 
     // Optional: writes blog drafts for review. Off while the key is empty.
+    'indexnow' => [
+        'key' => env('INDEXNOW_KEY'),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),

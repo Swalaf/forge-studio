@@ -257,6 +257,37 @@ class BlogTest extends TestCase
         $this->assertStringContainsString('MAX_TOKENS', $article->draft_error);
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function autopilotDrafts(): array
+    {
+        return ['passes the checks' => ['', 'approved'], 'has an unconfirmed fact' => [' [CHECK: the limit]', 'draft']];
+    }
+
+    #[DataProvider('autopilotDrafts')]
+    public function test_the_autopilot_publishes_only_drafts_that_pass_the_checks(string $mark, string $status): void
+    {
+        Product::create([
+            'author_id' => User::factory()->create(['role' => 'author'])->id, 'title' => 'SwiftDesk: AI Chatbot Script',
+            'slug' => 'swiftdesk', 'price_cents' => 8500, 'status' => 'live',
+        ]);
+        config(['services.gemini.key' => 'test-key', 'services.indexnow.key' => 'abc123']);
+        Setting::put(DraftWriter::WEEKLY_SETTING, '3');
+        Setting::put(DraftWriter::AUTO_SETTING, '1');
+        $draft = ['title' => 'Automatic replies', 'summary' => 'How to reply.', 'body_markdown' => implode(' ', array_map(fn (int $i) => "word$i", range(1, 700))).$mark, 'faqs' => []];
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode($draft)]]]]]]),
+            'api.indexnow.org/*' => Http::response(),
+        ]);
+
+        $this->artisan('blog:write-draft')->assertSuccessful();
+        $this->artisan('blog:write-draft')->assertSuccessful();
+
+        $article = Article::whereNotNull('ai_drafted_at')->sole();
+        $this->assertSame('how to reply to whatsapp customers automatically', $article->keyword);
+        $this->assertSame($status, $article->status);
+        Http::assertSentCount($status === 'approved' ? 2 : 1);
+    }
+
     public function test_free_tools_open_and_mention_a_matching_script(): void
     {
         $this->product(['title' => 'swiftsms', 'slug' => 'swiftsms']);
