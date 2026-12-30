@@ -16,6 +16,7 @@ use App\Services\Prospects\ProspectSender;
 use App\Services\Prospects\ProspectWriter;
 use App\Support\Contact;
 use App\Support\LeadOffer;
+use App\Support\OutreachMailboxes;
 use App\Support\ProspectSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -174,7 +175,7 @@ class ProspectTest extends TestCase
         $this->find([['name' => 'Lake Inn', 'tourism' => 'hotel', 'email' => 'd@lake.example']]);
         $coupon = Coupon::create(['code' => 'WELCOME10', 'type' => 'percent', 'value' => 10, 'first_purchase_only' => true, 'is_advertised' => true]);
         config(['mail.outreach_from' => 'hello@outreach.example']);
-        $mail = fn () => new ProspectEmail(ProspectMessage::sole());
+        $mail = fn () => new ProspectEmail(ProspectMessage::sole(), 'hello@outreach.example');
 
         $mail()->assertSeeInText('10% off your first script with code WELCOME10')->assertSeeInText(route('calls.create'));
         $coupon->update(['is_active' => false]);
@@ -392,6 +393,60 @@ class ProspectTest extends TestCase
         $this->assertFalse(ProspectSettings::sending());
         $this->assertNull($prospect->messages()->sole()->approved_at);
         $this->actingAs($this->admin())->get(route('admin.prospects.index'))->assertOk()->assertSee('Login refused');
+    }
+
+    private function addSecondMailbox(): void
+    {
+        config(['mail.mailers.outreach_2.host' => 'mail.example', 'mail.mailers.outreach_2.username' => 'team@outreach.example']);
+    }
+
+    public function test_mailboxes_take_turns_and_a_reminder_keeps_the_first_one(): void
+    {
+        $this->find([['name' => 'One', 'shop' => 'supermarket', 'email' => 'a@one.example'], ['name' => 'Two', 'shop' => 'supermarket', 'email' => 'b@two.example']]);
+        $this->switchOn();
+        $this->addSecondMailbox();
+        Prospect::all()->each(fn (Prospect $prospect) => $this->approve($prospect));
+
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+
+        Mail::assertSent(ProspectEmail::class, fn (ProspectEmail $mail) => $mail->hasTo('a@one.example') && $mail->mailer === 'outreach' && $mail->hasFrom('hello@outreach.example'));
+        Mail::assertSent(ProspectEmail::class, fn (ProspectEmail $mail) => $mail->hasTo('b@two.example') && $mail->mailer === 'outreach_2' && $mail->hasFrom('team@outreach.example'));
+
+        $this->travel(7)->days();
+        $this->artisan('prospects:send');
+        Prospect::all()->each(fn (Prospect $prospect) => $this->approve($prospect));
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+
+        Mail::assertSent(ProspectEmail::class, fn (ProspectEmail $mail) => $mail->hasTo('b@two.example') && $mail->mailer === 'outreach_2' && $mail->prospectMessage->kind === 'follow_up');
+    }
+
+    /** @return array<string, array{string, bool}> */
+    public static function mailboxErrors(): array
+    {
+        return [
+            'login refused' => ['Failed to authenticate on SMTP server.', true],
+            'sending limit' => ['Expected response code "250" but got code "550", with message "550 5.7.1 Limit exceeded".', true],
+            'dropped connection' => ['Connection to "mail.example:465" timed out.', false],
+        ];
+    }
+
+    #[DataProvider('mailboxErrors')]
+    public function test_a_failing_mailbox_rests_and_only_an_unsent_message_stays_approved(string $error, bool $staysApproved): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->addSecondMailbox();
+        $this->approve($prospect);
+        Mail::shouldReceive('mailer')->with('outreach')->andThrow(new TransportException($error));
+
+        $this->artisan('prospects:send')->assertSuccessful();
+
+        $this->assertSame(['outreach_2'], OutreachMailboxes::ready());
+        $this->assertTrue(ProspectSettings::sending());
+        $this->assertNull(ProspectMessage::sole()->sent_at);
+        $this->assertSame($staysApproved, ProspectMessage::sole()->approved_at !== null);
     }
 
     public function test_a_refused_address_is_skipped_without_stopping_the_others(): void
