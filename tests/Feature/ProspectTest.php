@@ -11,6 +11,7 @@ use App\Models\ProspectMessage;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\SequenceEmail;
+use App\Services\Growth\CommandCentre;
 use App\Services\Prospects\ProspectSender;
 use App\Services\Prospects\ProspectWriter;
 use App\Support\Contact;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class ProspectTest extends TestCase
@@ -390,6 +392,29 @@ class ProspectTest extends TestCase
         $this->assertFalse(ProspectSettings::sending());
         $this->assertNull($prospect->messages()->sole()->approved_at);
         $this->actingAs($this->admin())->get(route('admin.prospects.index'))->assertOk()->assertSee('Login refused');
+    }
+
+    public function test_a_refused_address_is_skipped_without_stopping_the_others(): void
+    {
+        $prospect = $this->shop();
+        $this->switchOn();
+        $this->approve($prospect);
+        Mail::shouldReceive('mailer')->andThrow(new TransportException('Expected response code "250" but got code "550", with message "550 5.1.1 User unknown".'));
+
+        $this->artisan('prospects:send')->assertSuccessful();
+
+        $this->assertSame('skipped', $prospect->fresh()->status);
+        $this->assertNull(ProspectMessage::sole()->sent_at);
+        $this->assertTrue(ProspectSettings::sending());
+    }
+
+    public function test_the_owner_is_told_when_sending_stops(): void
+    {
+        ProspectSettings::pause('Login refused');
+
+        $alert = collect(app(CommandCentre::class)->alerts())->firstWhere('text', 'Lead emails have stopped. Login refused');
+
+        $this->assertTrue($alert['urgent']);
     }
 
     public function test_every_list_opens_for_the_admin_only(): void
