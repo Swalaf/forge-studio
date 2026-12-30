@@ -7,7 +7,8 @@
  |
  | {business} is replaced by the business name. A pitch with a "product" is only
  | used while that script is on sale, and may use {price}. A pitch with "markets"
- | is only used in those countries.
+ | is only used in those countries. One with "hold" always waits for the owner,
+ | even when messages go out without approval.
  | Forex Signals Live is left out on purpose: it has its own partner finder, and
  | trading signals should not be pitched to strangers.
  */
@@ -36,7 +37,7 @@ return [
     ],
 
     // The daily search waits while this many drafts are still unread.
-    'max_waiting' => 250,
+    'max_waiting' => 1500, // room for one full round of every area
     // Keeps one kind of business (mostly hotels) from filling the whole list.
     'max_new_per_pitch' => 40,
 
@@ -70,6 +71,7 @@ return [
         ],
         'springhire-delivery' => [
             'app' => 'springhire',
+            'hold' => true, // until enough drivers have signed up to be worth a visit
             'markets' => ['NG'],
             'match' => ['amenity=restaurant', 'amenity=fast_food', 'amenity=pharmacy', 'shop=supermarket', 'shop=convenience', 'shop=furniture', 'shop=electronics', 'shop=appliance', 'shop=laundry', 'shop=florist', 'shop=bakery', 'shop=wholesale', 'shop=hardware', 'office=logistics', 'office=courier'],
             'url' => 'https://springhire.ng/find-drivers',

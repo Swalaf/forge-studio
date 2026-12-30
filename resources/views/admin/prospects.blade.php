@@ -2,7 +2,7 @@
 @section('title', 'Business leads')
 @section('content')
 @php($statuses = \App\Models\Prospect::STATUSES)
-<x-page-head eyebrow="Marketplace" title="Business leads" subtitle="Businesses that may need one of your apps. You approve each message, then the site sends it slowly." />
+<x-page-head eyebrow="Marketplace" title="Business leads" subtitle="Businesses that may need one of your apps. {{ $autoApprove ? 'Messages go out by themselves, a few each day.' : 'You approve each message, then the site sends it slowly.' }}" />
 <x-stat-grid :stats="[['k' => 'Waiting for you', 'v' => (string) $waiting], ['k' => 'Sent today', 'v' => $sentToday.' of '.$limit], ['k' => 'Replied', 'v' => (string) ($counts['replied'] ?? 0)], ['k' => 'Customers', 'v' => (string) ($counts['customer'] ?? 0)]]" />
 @if ($paused)<div class="card card-pad" style="margin-top:18px;font-size:14px;line-height:1.6;color:var(--bad-text)"><strong>Sending stopped.</strong> {{ $paused }}</div>@endif
 <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;margin-top:20px">
@@ -71,7 +71,8 @@
             <div style="font-weight:750;font-size:15px">Automation</div>
             @if ($problem)<p style="font-size:13.5px;line-height:1.55;color:var(--bad-text)">{{ $problem }}</p>@endif
             <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="find_enabled" value="1" @checked($findEnabled)> Search every day</label>
-            <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="send_enabled" value="1" @checked($sendEnabled)> Send messages I approved</label>
+            <label style="display:flex;gap:9px;font-size:14px"><input type="checkbox" name="send_enabled" value="1" @checked($sendEnabled)> Send messages</label>
+            <label style="display:flex;gap:9px;font-size:14px;align-items:flex-start"><input type="checkbox" name="auto_approve" value="1" @checked($autoApprove) style="margin-top:3px"> <span>Do not ask me first<span class="field-hint" style="display:block">Drafts go out by themselves. Untick to approve each one.</span></span></label>
             <div class="field"><label for="p-limit">Most messages per day</label><input id="p-limit" type="number" name="daily_limit" min="1" max="{{ config('prospects.max_daily_limit') }}" required value="{{ $limit }}"><div class="field-hint">Weekdays, {{ config('prospects.send_from_hour') }}:00 to {{ config('prospects.send_until_hour') }}:00 in the business's own country. Start small so your mailbox is not marked as spam.</div></div>
             <button class="btn btn-dark" style="justify-self:start">Save</button>
         </form>

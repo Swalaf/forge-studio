@@ -206,6 +206,36 @@ class ProspectTest extends TestCase
         $this->assertSame('contacted', $america->fresh()->status);
     }
 
+    public function test_without_approval_drafts_go_out_by_themselves_except_held_and_failed_ones(): void
+    {
+        $this->find([
+            ['name' => 'Held', 'shop' => 'supermarket', 'email' => 'a@held.example'],
+            ['name' => 'Failed', 'office' => 'company', 'email' => 'b@failed.example'],
+            ['name' => 'Ready', 'office' => 'company', 'email' => 'c@ready.example'],
+        ]);
+        Prospect::where('name', 'Failed')->sole()->messages()->update(['error' => 'Refused']);
+        $this->switchOn();
+        $this->put(route('admin.prospects.settings'), ['send_enabled' => 1, 'auto_approve' => 1, 'daily_limit' => 10])->assertSessionHasNoErrors();
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+
+        Mail::assertSentCount(1);
+        Mail::assertSent(ProspectEmail::class, fn (ProspectEmail $mail) => $mail->hasTo('c@ready.example'));
+        $this->get(route('admin.prospects.index'))->assertOk()->assertSee('go out by themselves');
+    }
+
+    public function test_each_country_gets_its_share_of_the_day(): void
+    {
+        $this->find([['name' => 'One', 'office' => 'company', 'email' => 'a@one.example'], ['name' => 'Two', 'office' => 'company', 'email' => 'b@two.example']]);
+        $this->useMarket('NG', 'US');
+        $this->switchOn(2);
+        Prospect::all()->each(fn (Prospect $prospect) => $this->approve($prospect));
+        $this->artisan('prospects:send');
+        $this->artisan('prospects:send');
+
+        Mail::assertSentCount(1);
+    }
+
     public function test_nothing_is_sent_without_approval_or_while_switched_off(): void
     {
         $prospect = $this->shop();

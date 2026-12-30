@@ -4,12 +4,15 @@ namespace App\Support;
 
 use App\Models\Setting;
 
-/** The switches in Admin → Business leads. Both are off until the owner turns them on. */
+/** The switches in Admin → Business leads. All are off until the owner turns them on. */
 class ProspectSettings
 {
     public const FIND = 'prospects_find_enabled';
 
     public const SEND = 'prospects_send_enabled';
+
+    /** Send drafts without asking the owner about each one. */
+    public const AUTO_APPROVE = 'prospects_auto_approve';
 
     public const DAILY_LIMIT = 'prospects_daily_limit';
 
@@ -26,9 +29,20 @@ class ProspectSettings
         return Setting::get(self::SEND) === '1' && self::problem() === null;
     }
 
+    public static function autoApprove(): bool
+    {
+        return Setting::get(self::AUTO_APPROVE) === '1';
+    }
+
     public static function dailyLimit(): int
     {
         return max(1, min((int) Setting::get(self::DAILY_LIMIT, '10'), (int) config('prospects.max_daily_limit')));
+    }
+
+    /** An equal share per country, so the ones that open earlier do not use up the day. */
+    public static function dailyLimitPerMarket(): int
+    {
+        return (int) ceil(self::dailyLimit() / count(config('prospects.markets')));
     }
 
     /** What still has to be set up before anything can be sent. */

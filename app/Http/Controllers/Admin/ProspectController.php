@@ -42,6 +42,7 @@ class ProspectController extends Controller
             'problem' => ProspectSettings::problem(),
             'paused' => Setting::get(ProspectSettings::PAUSED),
             'findEnabled' => ProspectSettings::finding(),
+            'autoApprove' => ProspectSettings::autoApprove(),
             'sendEnabled' => Setting::get(ProspectSettings::SEND) === '1',
         ]);
     }
@@ -63,9 +64,10 @@ class ProspectController extends Controller
 
         Setting::put(ProspectSettings::FIND, $request->boolean('find_enabled') ? '1' : '0', 'prospects');
         Setting::put(ProspectSettings::SEND, $request->boolean('send_enabled') ? '1' : '0', 'prospects');
+        Setting::put(ProspectSettings::AUTO_APPROVE, $request->boolean('auto_approve') ? '1' : '0', 'prospects');
         Setting::put(ProspectSettings::DAILY_LIMIT, (string) $data['daily_limit'], 'prospects');
         Setting::put(ProspectSettings::PAUSED, null, 'prospects');
-        AuditLog::record('prospects.settings', null, ['find' => $request->boolean('find_enabled'), 'send' => $request->boolean('send_enabled'), 'limit' => $data['daily_limit']]);
+        AuditLog::record('prospects.settings', null, ['find' => $request->boolean('find_enabled'), 'send' => $request->boolean('send_enabled'), 'auto_approve' => $request->boolean('auto_approve'), 'limit' => $data['daily_limit']]);
 
         return back()->with('status', 'Saved.');
     }
